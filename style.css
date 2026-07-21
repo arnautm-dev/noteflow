@@ -1,108 +1,70 @@
 /* =======================================================
-   BLOC DE NOTES
-   Style.css
+BLOC DE NOTES
+Style.css
    ======================================================= */
 
 :root{
-
     --bg:#f5f5f7;
     --surface:#ffffff;
     --surface-2:#f1f2f5;
-
     --text:#222;
     --text-light:#666;
-
     --border:#e2e2e2;
-
     --primary:#5b8def;
-
     --shadow:
         0 8px 30px rgba(0,0,0,.08);
-
     --radius:16px;
-
     --transition:.25s;
-
 }
 
 body.dark{
-
     --bg:#1b1c20;
-
     --surface:#25262b;
-
     --surface-2:#2f3138;
-
     --text:#f2f2f2;
-
     --text-light:#b8b8b8;
-
     --border:#444;
-
     --shadow:
         0 8px 25px rgba(0,0,0,.35);
-
 }
 
 /* ========================= */
 
 *{
-
     margin:0;
-
     padding:0;
-
     box-sizing:border-box;
-
     font-family:Montserrat,sans-serif;
-
 }
 
-html,
-body{
-
+html, body{
     width:100%;
-
     height:100%;
-
     background:var(--bg);
-
     color:var(--text);
-
 }
 
 /* ========================= */
 
 button{
-
     cursor:pointer;
-
     border:none;
-
     outline:none;
-
     transition:var(--transition);
 
 }
 
 input{
-
     outline:none;
-
     border:none;
-
 }
 
 /* ========================= */
 
 .app{
-
     display:flex;
-
     height:100vh;
-
     overflow:hidden;
-
 }
 
 /* =======================================================
@@ -110,123 +72,77 @@ SIDEBAR
 ======================================================= */
 
 .sidebar{
-
     width:300px;
-
     min-width:300px;
-
     background:var(--surface);
-
     border-right:1px solid var(--border);
-
     display:flex;
-
     flex-direction:column;
-
 }
 
 /* ========================= */
 
 .logo{
-
     display:flex;
-
     justify-content:space-between;
-
     align-items:center;
-
     padding:22px;
-
 }
 
 .logo h1{
-
     font-size:24px;
-
     font-weight:700;
-
 }
 
 .logo button{
-
     width:42px;
-
     height:42px;
-
     border-radius:50%;
-
     background:var(--primary);
-
     color:white;
-
     font-size:24px;
-
 }
 
 .logo button:hover{
-
     transform:rotate(90deg);
-
 }
 
 /* ========================= */
 
 .search{
-
     padding:0 18px 18px;
-
 }
 
 .search input{
-
     width:100%;
-
     padding:12px 15px;
-
     border-radius:12px;
-
     background:var(--surface-2);
-
     color:var(--text);
-
 }
 
 .search input::placeholder{
-
     color:var(--text-light);
-
 }
 
 /* ========================= */
 
 .sidebar-actions{
-
     display:flex;
-
     gap:10px;
-
     padding:0 18px 18px;
-
 }
 
 .sidebar-actions button{
-
     flex:1;
-
     background:var(--surface-2);
-
     padding:10px;
-
     border-radius:10px;
-
     color:var(--text);
-
 }
 
 .sidebar-actions button:hover{
-
     background:var(--primary);
-
     color:white;
 
 }
@@ -234,143 +150,91 @@ SIDEBAR
 /* ========================= */
 
 .notes-list{
-
     flex:1;
-
     overflow-y:auto;
-
     padding:0 12px 20px;
-
 }
 
 /* ========================= */
 
 .note{
-
     display:flex;
-
     align-items:center;
-
     gap:12px;
-
     padding:14px;
-
     border-radius:14px;
-
     margin-bottom:10px;
-
     background:transparent;
-
     transition:var(--transition);
 
 }
 
 .note:hover{
-
     background:var(--surface-2);
-
 }
 
 .note.active{
-
     background:var(--surface-2);
-
     box-shadow:var(--shadow);
-
 }
 
 /* ========================= */
 
 .note-color{
-
     width:6px;
-
     align-self:stretch;
-
     border-radius:20px;
-
     background:#5b8def;
-
 }
 
 /* ========================= */
 
 .note-info{
-
     flex:1;
-
     overflow:hidden;
-
 }
 
 .note-title{
-
     font-size:15px;
-
     font-weight:600;
-
     white-space:nowrap;
-
     overflow:hidden;
-
     text-overflow:ellipsis;
-
 }
 
 .note-preview{
-
     margin-top:5px;
-
     color:var(--text-light);
-
     font-size:13px;
-
     white-space:nowrap;
-
     overflow:hidden;
-
     text-overflow:ellipsis;
-
 }
 
 /* ========================= */
 
 .note-date{
-
     font-size:11px;
-
     color:var(--text-light);
-
 }
 
 /* ========================= */
 
 .note:hover .delete{
-
     opacity:1;
-
 }
 
 .delete{
-
     opacity:0;
-
     width:30px;
-
     height:30px;
-
     border-radius:8px;
-
     background:none;
-
     color:#d44;
-
 }
 
 .delete:hover{
-
     background:#ffdede;
-
 }
 
 /* =======================================================
@@ -378,87 +242,55 @@ EDITOR
 ======================================================= */
 
 .editor{
-
     flex:1;
-
     display:flex;
-
     flex-direction:column;
-
 }
 
 /* ========================= */
 
 .topbar{
-
     height:70px;
-
     background:var(--surface);
-
     border-bottom:1px solid var(--border);
-
     display:flex;
-
     justify-content:space-between;
-
     align-items:center;
-
     padding:0 25px;
-
 }
 
 /* ========================= */
 
 #noteTitle{
-
     font-size:28px;
-
     font-weight:700;
-
     background:none;
-
     color:var(--text);
-
     width:500px;
-
 }
 
 #noteTitle::placeholder{
-
     color:var(--text-light);
-
 }
 
 /* ========================= */
 
 .right{
-
     display:flex;
-
     gap:10px;
-
 }
 
 .right button{
-
     width:42px;
-
     height:42px;
-
     border-radius:12px;
-
     background:var(--surface-2);
-
     font-size:18px;
-
 }
 
 .right button:hover{
-
     background:var(--primary);
-
     color:white;
-
 }
 
 /* =======================================================
@@ -466,67 +298,43 @@ QUILL
 ======================================================= */
 
 #toolbar{
-
     border:none !important;
-
     border-bottom:1px solid var(--border) !important;
-
     background:var(--surface);
-
     padding:12px;
-
 }
 
 .ql-toolbar{
-
     border:none !important;
-
 }
 
 .ql-container{
-
     border:none !important;
-
     flex:1;
-
     font-size:17px;
-
     color:var(--text);
-
     background:var(--surface);
-
 }
 
 .ql-editor{
-
     padding:35px;
-
     min-height:100%;
-
 }
 
 .ql-editor h1{
-
     font-size:34px;
-
 }
 
 .ql-editor h2{
-
     font-size:28px;
-
 }
 
 .ql-editor h3{
-
     font-size:23px;
-
 }
 
 .ql-editor p{
-
     line-height:1.8;
-
 }
 
 /* =======================================================
@@ -534,25 +342,15 @@ STATUS BAR
 ======================================================= */
 
 .statusbar{
-
     height:48px;
-
     background:var(--surface);
-
     border-top:1px solid var(--border);
-
     display:flex;
-
     justify-content:space-between;
-
     align-items:center;
-
     padding:0 22px;
-
     color:var(--text-light);
-
     font-size:13px;
-
 }
 
 /* =======================================================
@@ -560,53 +358,31 @@ DROPDOWN EXPORTACIÓ
 ======================================================= */
 
 .dropdown{
-
     position:fixed;
-
     top:82px;
-
     right:25px;
-
     width:220px;
-
     background:var(--surface);
-
     border-radius:14px;
-
     box-shadow:var(--shadow);
-
     border:1px solid var(--border);
-
     overflow:hidden;
-
     z-index:999;
-
     animation:menuShow .18s ease;
-
 }
 
 .dropdown button{
-
     width:100%;
-
     padding:14px 16px;
-
     background:none;
-
     color:var(--text);
-
     text-align:left;
-
     font-size:14px;
-
 }
 
 .dropdown button:hover{
-
     background:var(--primary);
-
     color:#fff;
-
 }
 
 /* =======================================================
@@ -614,57 +390,33 @@ SELECTOR COLORS
 ======================================================= */
 
 .color-picker{
-
     position:fixed;
-
     top:82px;
-
     right:270px;
-
     width:210px;
-
     display:grid;
-
     grid-template-columns:repeat(4,1fr);
-
     gap:12px;
-
     background:var(--surface);
-
     padding:16px;
-
     border-radius:16px;
-
     border:1px solid var(--border);
-
     box-shadow:var(--shadow);
-
     animation:menuShow .18s ease;
-
     z-index:999;
-
 }
 
 .color{
-
     width:38px;
-
     height:38px;
-
     border-radius:50%;
-
     border:3px solid white;
-
     box-shadow:0 0 0 1px rgba(0,0,0,.08);
-
     transition:.2s;
-
 }
 
 .color:hover{
-
     transform:scale(1.15);
-
 }
 
 /* =======================================================
@@ -672,15 +424,11 @@ UTILITATS
 ======================================================= */
 
 .hidden{
-
     display:none !important;
-
 }
 
 .fade{
-
     animation:fade .25s;
-
 }
 
 /* =======================================================
@@ -688,43 +436,29 @@ SCROLLBAR
 ======================================================= */
 
 ::-webkit-scrollbar{
-
     width:10px;
-
     height:10px;
-
 }
 
 ::-webkit-scrollbar-track{
-
     background:transparent;
-
 }
 
 ::-webkit-scrollbar-thumb{
-
     background:#c8c8c8;
-
     border-radius:20px;
-
 }
 
 ::-webkit-scrollbar-thumb:hover{
-
     background:#aaaaaa;
-
 }
 
 body.dark ::-webkit-scrollbar-thumb{
-
     background:#555;
-
 }
 
 body.dark ::-webkit-scrollbar-thumb:hover{
-
     background:#777;
-
 }
 
 /* =======================================================
@@ -732,76 +466,47 @@ QUILL PERSONALITZAT
 ======================================================= */
 
 .ql-editor a{
-
     color:#3478f6;
-
 }
 
 .ql-editor blockquote{
-
     border-left:5px solid var(--primary);
-
     padding-left:18px;
-
     color:var(--text-light);
-
     margin:15px 0;
-
 }
 
 .ql-editor pre{
-
     background:#222;
-
     color:#fff;
-
     padding:16px;
-
     border-radius:12px;
-
     overflow:auto;
-
 }
 
 body.dark .ql-editor pre{
-
     background:#111;
-
 }
 
 .ql-editor img{
-
     max-width:100%;
-
     border-radius:14px;
-
     margin:15px 0;
-
     box-shadow:var(--shadow);
-
 }
 
-.ql-editor ul,
-.ql-editor ol{
-
+.ql-editor ul, .ql-editor ol{
     padding-left:28px;
-
 }
 
 .ql-editor li{
-
     margin:8px 0;
-
 }
 
 .ql-editor hr{
-
     border:none;
-
     border-top:1px solid var(--border);
-
     margin:25px 0;
-
 }
 
 /* =======================================================
@@ -809,18 +514,14 @@ BOTONS
 ======================================================= */
 
 button{
-
     transition:
         background .25s,
         transform .2s,
         color .25s;
-
 }
 
 button:active{
-
     transform:scale(.95);
-
 }
 
 /* =======================================================
@@ -828,39 +529,23 @@ ANIMACIONS
 ======================================================= */
 
 @keyframes fade{
-
     from{
-
         opacity:0;
-
     }
-
     to{
-
         opacity:1;
-
     }
-
 }
 
 @keyframes menuShow{
-
     from{
-
         opacity:0;
-
         transform:translateY(-10px);
-
     }
-
     to{
-
         opacity:1;
-
         transform:translateY(0);
-
     }
-
 }
 
 /* =======================================================
@@ -868,151 +553,81 @@ RESPONSIVE
 ======================================================= */
 
 @media(max-width:1100px){
-
     .sidebar{
-
         width:260px;
-
         min-width:260px;
-
     }
-
     #noteTitle{
-
         width:320px;
-
         font-size:24px;
-
     }
-
 }
 
 @media(max-width:850px){
-
     .sidebar{
-
         width:90px;
-
         min-width:90px;
-
     }
-
     .logo h1{
-
         display:none;
-
     }
-
     .search{
-
         display:none;
-
     }
-
     .sidebar-actions{
-
         display:none;
-
     }
-
     .note-info{
-
         display:none;
-
     }
-
     .delete{
-
         display:none;
-
     }
-
     .note{
-
         justify-content:center;
-
         padding:14px 0;
-
     }
-
     .note-color{
-
         width:8px;
-
     }
-
 }
 
 @media(max-width:650px){
-
     .topbar{
-
         flex-direction:column;
-
         align-items:flex-start;
-
         height:auto;
-
         padding:16px;
-
         gap:12px;
-
     }
-
     #noteTitle{
-
         width:100%;
-
         font-size:22px;
-
     }
-
     .right{
-
         width:100%;
-
         justify-content:space-between;
-
     }
-
     #toolbar{
-
         overflow-x:auto;
-
         white-space:nowrap;
-
     }
-
     .statusbar{
-
         flex-direction:column;
-
         justify-content:center;
-
         gap:5px;
-
         height:60px;
-
         text-align:center;
-
     }
-
 }
 
 @media(max-width:500px){
-
     .sidebar{
-
         display:none;
-
     }
-
     .editor{
-
         width:100%;
-
     }
-
 }
 
 /* =======================================================
@@ -1020,9 +635,7 @@ SELECCIÓ DE TEXT
 ======================================================= */
 
 ::selection{
-
     background:#5b8def55;
-
 }
 
 /* =======================================================
@@ -1030,15 +643,11 @@ FOCUS
 ======================================================= */
 
 input:focus{
-
     outline:none;
-
 }
 
 button:focus{
-
     outline:none;
-
 }
 
 /* =======================================================

@@ -3,229 +3,151 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Bloc de Notes</title>
-
+    <title>Noteflow</title>
     <!-- Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-    <!-- Quill -->
+    <!--Quill -->
     <link href="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.snow.css" rel="stylesheet">
-
     <!-- CSS -->
     <link rel="stylesheet" href="style.css">
+    <!--Icons-->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
+    <!-- Favicon -->
+    <link rel="icon" type="image/pAng" href="icon.png">
 </head>
 <body>
-
 <div class="app">
-
     <!-- ===================== -->
     <!-- SIDEBAR -->
     <!-- ===================== -->
-
     <aside class="sidebar">
-
         <div class="logo">
-
-            <h1>📝 Notes</h1>
-
+            <h1>Noteflow</h1>
             <button id="newNote">
-                +
+                <i class="fa-solid fa-plus"></i>
             </button>
-
         </div>
-
         <div class="search">
-
             <input
                 type="text"
                 id="searchInput"
                 placeholder="Buscar notes..."
             >
-
         </div>
-
         <div class="sidebar-actions">
-
             <button id="sortButton">
-                🕒 Recents
+                <i class="fa-solid fa-clock-rotate-left"></i> Recents
             </button>
-
             <button id="favoritesButton">
-                ⭐ Preferides
+                <i class="fa-solid fa-star"></i> Preferides
             </button>
-
         </div>
-
         <div
             class="notes-list"
             id="notesList"
         >
-
         </div>
-
     </aside>
-
     <!-- ===================== -->
     <!-- EDITOR -->
     <!-- ===================== -->
-
     <main class="editor">
-
         <header class="topbar">
-
             <div class="left">
-
                 <input
                     type="text"
                     id="noteTitle"
                     placeholder="Sense títol"
                 >
-
             </div>
-
             <div class="right">
-
                 <button id="favoriteBtn">
-                    ⭐
+                    <i class="fa-regular fa-star"></i>
                 </button>
-
                 <button id="colorBtn">
-                    🎨
+                    <i class="fa-solid fa-palette"></i>
                 </button>
-
                 <button id="exportBtn">
-                    📄
+                    <i class="fa-solid fa-file-export"></i>
                 </button>
-
                 <button id="themeBtn">
-                    🌙
+                    <i class="fa-solid fa-moon"></i>
                 </button>
-
             </div>
-
         </header>
-
         <!-- Barra d'eines -->
-
         <div id="toolbar">
-
             <span class="ql-formats">
-
                 <select class="ql-header">
                     <option selected></option>
                     <option value="1"></option>
                     <option value="2"></option>
                     <option value="3"></option>
                 </select>
-
             </span>
-
             <span class="ql-formats">
-
                 <button class="ql-bold"></button>
-
                 <button class="ql-italic"></button>
-
                 <button class="ql-underline"></button>
-
                 <button class="ql-strike"></button>
-
             </span>
-
             <span class="ql-formats">
-
                 <select class="ql-color"></select>
-
                 <select class="ql-background"></select>
-
             </span>
-
             <span class="ql-formats">
 
                 <button
                     class="ql-list"
                     value="ordered">
                 </button>
-
                 <button
                     class="ql-list"
                     value="bullet">
                 </button>
-
                 <button
                     class="ql-list"
                     value="check">
                 </button>
-
             </span>
-
             <span class="ql-formats">
-
                 <button class="ql-blockquote"></button>
-
                 <button class="ql-code-block"></button>
-
             </span>
-
             <span class="ql-formats">
-
                 <button class="ql-link"></button>
-
                 <button class="ql-image"></button>
-
             </span>
-
             <span class="ql-formats">
-
                 <button class="ql-clean"></button>
-
             </span>
-
         </div>
-
         <!-- Editor -->
-
         <div id="editor"></div>
-
         <!-- Barra inferior -->
-
         <footer class="statusbar">
-
             <div>
-
                 <span id="wordCount">
                     0 paraules
                 </span>
-
                 •
-
                 <span id="charCount">
                     0 caràcters
                 </span>
-
             </div>
-
             <div>
-
                 <span id="readingTime">
                     0 min
                 </span>
-
                 •
-
                 <span id="saveStatus">
                     Desat
                 </span>
-
             </div>
-
         </footer>
-
     </main>
-
 </div>
 
 <!-- ===================== -->
@@ -236,23 +158,18 @@
     class="dropdown hidden"
     id="exportMenu"
 >
-
     <button data-export="pdf">
-        📄 Exportar com PDF
+        <i class="fa-solid fa-file-pdf"></i> Exportar com PDF
     </button>
-
     <button data-export="txt">
-        📃 Exportar com TXT
+        <i class="fa-solid fa-file-lines"></i> Exportar com TXT
     </button>
-
     <button data-export="md">
-        📑 Exportar com Markdown
+        <i class="fa-brands fa-markdown"></i> Exportar com Markdown
     </button>
-
     <button data-export="html">
-        🌐 Exportar com HTML
+        <i class="fa-brands fa-html5"></i> Exportar com HTML
     </button>
-
 </div>
 
 <!-- ===================== -->
@@ -263,34 +180,20 @@
     class="color-picker hidden"
     id="colorPicker"
 >
-
     <button class="color" data-color="#8FA98C" style="background:#8FA98C"></button>
-
     <button class="color" data-color="#6FA8DC" style="background:#6FA8DC"></button>
-
     <button class="color" data-color="#F6B26B" style="background:#F6B26B"></button>
-
     <button class="color" data-color="#E06666" style="background:#E06666"></button>
-
     <button class="color" data-color="#8E7CC3" style="background:#8E7CC3"></button>
-
     <button class="color" data-color="#76A5AF" style="background:#76A5AF"></button>
-
     <button class="color" data-color="#93C47D" style="background:#93C47D"></button>
-
 </div>
 
 <!-- Llibreries -->
-
 <script src="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.js"></script>
-
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-
 <!-- JS -->
-
 <script src="script.js"></script>
-
 </body>
 </html>
