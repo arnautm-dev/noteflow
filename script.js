@@ -27,8 +27,6 @@ const exportMenu = document.getElementById("exportMenu");
 const colorBtn = document.getElementById("colorBtn");
 const colorPicker = document.getElementById("colorPicker");
 
-const favoriteBtn = document.getElementById("favoriteBtn");
-
 const themeBtn = document.getElementById("themeBtn");
 
 const saveStatus = document.getElementById("saveStatus");
@@ -102,7 +100,6 @@ function createNote() {
         title: "",
         content: "",
         color: "#5B8DEF",
-        favorite: false,
         createdAt: Date.now(),
         updatedAt: Date.now()
     };
@@ -183,18 +180,6 @@ function setColor(color) {
     note.color = color;
     saveNotes();
     renderList();
-}
-
-/* =======================================================
-FAVORITS
-======================================================= */
-
-function toggleFavorite() {
-    const note = getActiveNote();
-    if (!note) return;
-    note.favorite = !note.favorite;
-    saveNotes();
-    render();
 }
 
 /* =======================================================
@@ -298,10 +283,6 @@ function renderEditor() {
         quill.root.innerHTML =
             note.content || "";
     }
-    favoriteBtn.innerHTML = note.favorite
-    ? '<i class="fa-solid fa-star"></i>'
-    : '<i class="fa-regular fa-star"></i>';
-
     updateCounters();
 
 }
@@ -403,13 +384,6 @@ colorBtn.onclick = () => {
     );
 
 };
-
-/* =======================================================
-FAVORIT
-======================================================= */
-
-favoriteBtn.onclick =
-    toggleFavorite;
 
 /* =======================================================
 MODE FOSC
@@ -605,16 +579,26 @@ TANCAR MENÚS
 document.addEventListener(
     "click",
     e => {
-        if(
-            !exportMenu.contains(e.target) &&
-            e.target !== exportBtn
-        ){
+        const clickedExportBtn =
+            exportBtn.contains(e.target);
+        const clickedColorBtn =
+            colorBtn.contains(e.target);
+        const clickedExportMenu =
+            exportMenu.contains(e.target);
+        const clickedColorPicker =
+            colorPicker.contains(e.target);
+
+        if (
+            !clickedExportMenu &&
+            !clickedExportBtn
+        ) {
             exportMenu.classList.add("hidden");
         }
-        if(
-            !colorPicker.contains(e.target) &&
-            e.target !== colorBtn
-        ){
+
+        if (
+            !clickedColorPicker &&
+            !clickedColorBtn
+        ) {
             colorPicker.classList.add("hidden");
         }
     }

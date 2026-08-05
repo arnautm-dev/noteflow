@@ -273,6 +273,10 @@ EDITOR
     color:var(--text-light);
 }
 
+.ql-editor.ql-blank::before{
+    color:var(--text-light);
+}
+
 /* ========================= */
 
 .right{
@@ -285,12 +289,18 @@ EDITOR
     height:42px;
     border-radius:12px;
     background:var(--surface-2);
+    color:var(--text);
     font-size:18px;
 }
 
 .right button:hover{
     background:var(--primary);
     color:white;
+}
+
+.right button i,
+.right button svg{
+    color:inherit;
 }
 
 /* =======================================================
