@@ -60,7 +60,7 @@ No data is sent to external servers, and no online database is required.
 
 ## Browser Compatibility
 
-NoteFlow is compatible with modern web browsers, including:
+NoteFlow55 is compatible with modern web browsers, including:
 
 * Google Chrome
 * Microsoft Edge
