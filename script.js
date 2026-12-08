@@ -54,6 +54,7 @@ DADES
 let notes = loadNotes();
 let activeId = null;
 let saveTimeout = null;
+let draggedNoteId = null;
 
 /* =======================================================
 FUNCIONS
@@ -216,7 +217,6 @@ function render() {
 }
 
 function renderList() {
-    notes.sort((a, b) => b.updatedAt - a.updatedAt);
     const filter = searchInput.value.toLowerCase();
     notesList.innerHTML = "";
     notes
@@ -231,6 +231,8 @@ function renderList() {
         .forEach(note => {
             const div = document.createElement("div");
             div.className = "note";
+            div.draggable = true;
+            div.dataset.noteId = note.id;
             if (note.id === activeId) {
                 div.classList.add("active");
             }
@@ -259,6 +261,36 @@ function renderList() {
             div.onclick = () => {
                 selectNote(note.id);
             };
+            div.addEventListener("dragstart", e => {
+                draggedNoteId = note.id;
+                e.dataTransfer.setData("text/plain", note.id);
+                e.dataTransfer.effectAllowed = "move";
+                div.classList.add("dragging");
+            });
+            div.addEventListener("dragend", () => {
+                draggedNoteId = null;
+                div.classList.remove("dragging");
+                notesList.querySelectorAll(".drag-over")
+                    .forEach(item => item.classList.remove("drag-over"));
+            });
+            div.addEventListener("dragover", e => {
+                if (!draggedNoteId || draggedNoteId === note.id) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                div.classList.add("drag-over");
+            });
+            div.addEventListener("dragleave", () => {
+                div.classList.remove("drag-over");
+            });
+            div.addEventListener("drop", e => {
+                e.preventDefault();
+                div.classList.remove("drag-over");
+                const sourceId = e.dataTransfer.getData("text/plain");
+                if (!sourceId || sourceId === note.id) return;
+                const insertAfter =
+                    e.clientY > div.getBoundingClientRect().top + div.offsetHeight / 2;
+                reorderNotes(sourceId, note.id, insertAfter);
+            });
             div.querySelector(".delete")
                 .onclick = (e) => {
                 e.stopPropagation();
@@ -285,6 +317,33 @@ function renderEditor() {
     }
     updateCounters();
 
+}
+
+function reorderNotes(sourceId, targetId, insertAfter) {
+    const visibleIds = Array.from(
+        notesList.querySelectorAll(".note"),
+        item => item.dataset.noteId
+    );
+    const sourceIndex = visibleIds.indexOf(sourceId);
+    const targetIndex = visibleIds.indexOf(targetId);
+    if (sourceIndex < 0 || targetIndex < 0) return;
+
+    visibleIds.splice(sourceIndex, 1);
+    const insertIndex =
+        visibleIds.indexOf(targetId) + (insertAfter ? 1 : 0);
+    visibleIds.splice(insertIndex, 0, sourceId);
+
+    const visibleIdSet = new Set(visibleIds);
+    const notesById = new Map(notes.map(note => [note.id, note]));
+    const reorderedVisibleNotes = visibleIds.map(id => notesById.get(id));
+    let visibleIndex = 0;
+    notes = notes.map(note => visibleIdSet.has(note.id)
+        ? reorderedVisibleNotes[visibleIndex++]
+        : note
+    );
+
+    saveNotes();
+    renderList();
 }
 
 /* =======================================================
