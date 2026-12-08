@@ -9,6 +9,7 @@ CONFIG
 
 const STORAGE_KEY = "notes-v2";
 const THEME_KEY = "notes-theme";
+const SIDEBAR_KEY = "notes-sidebar";
 
 /* =======================================================
 ELEMENTS
@@ -28,6 +29,7 @@ const colorBtn = document.getElementById("colorBtn");
 const colorPicker = document.getElementById("colorPicker");
 
 const themeBtn = document.getElementById("themeBtn");
+const sidebarToggle = document.getElementById("sidebarToggle");
 
 const saveStatus = document.getElementById("saveStatus");
 
@@ -615,6 +617,45 @@ function toggleTheme() {
 }
 
 /* =======================================================
+PANELL LATERAL
+======================================================= */
+
+function updateSidebarToggle() {
+    const hidden =
+        document.body.classList.contains("sidebar-hidden");
+    const icon = sidebarToggle.querySelector("i");
+    icon.classList.toggle("fa-angles-left", !hidden);
+    icon.classList.toggle("fa-angles-right", hidden);
+    sidebarToggle.setAttribute(
+        "aria-label",
+        hidden
+            ? "Mostrar panell lateral"
+            : "Amagar panell lateral"
+    );
+    sidebarToggle.title = hidden
+        ? "Mostrar panell lateral"
+        : "Amagar panell lateral";
+}
+
+function toggleSidebar() {
+    document.body.classList.toggle("sidebar-hidden");
+    localStorage.setItem(
+        SIDEBAR_KEY,
+        document.body.classList.contains("sidebar-hidden")
+            ? "hidden"
+            : "visible"
+    );
+    updateSidebarToggle();
+}
+
+function loadSidebarState() {
+    if (localStorage.getItem(SIDEBAR_KEY) === "hidden") {
+        document.body.classList.add("sidebar-hidden");
+    }
+    updateSidebarToggle();
+}
+
+/* =======================================================
 RENDER
 ======================================================= */
 
@@ -1192,6 +1233,9 @@ MODE FOSC
 themeBtn.onclick =
     toggleTheme;
 
+sidebarToggle.onclick =
+    toggleSidebar;
+
 /* =======================================================
 NOVA NOTA
 ======================================================= */
@@ -1417,6 +1461,7 @@ INICIALITZACIÓ
 ======================================================= */
 
 loadTheme();
+loadSidebarState();
 
 if(notes.length === 0){
     createNote();
