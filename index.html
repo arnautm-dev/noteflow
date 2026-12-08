@@ -80,6 +80,15 @@
                     <option value="2"></option>
                     <option value="3"></option>
                 </select>
+                <select class="ql-font" aria-label="Tipus de lletra">
+                    <option selected></option>
+                    <option value="serif"></option>
+                    <option value="monospace"></option>
+                    <option value="arial"></option>
+                    <option value="georgia"></option>
+                    <option value="times-new-roman"></option>
+                    <option value="courier-new"></option>
+                </select>
             </span>
             <span class="ql-formats">
                 <button class="ql-bold"></button>
@@ -108,7 +117,7 @@
             </span>
             <span class="ql-formats">
                 <button class="ql-blockquote"></button>
-                <button class="ql-code-block"></button>
+                <button class="ql-code-block" type="button" aria-label="Bloc de codi" title="Bloc de codi"></button>
             </span>
             <span class="ql-formats">
                 <button class="ql-link"></button>
@@ -116,6 +125,17 @@
             </span>
             <span class="ql-formats">
                 <button class="ql-clean"></button>
+            </span>
+            <span class="ql-formats">
+                <button type="button" class="toolbar-action" id="insertTable" aria-label="Inserir taula" title="Inserir taula">
+                    <i class="fa-solid fa-table-cells"></i>
+                </button>
+                <button type="button" class="toolbar-action" id="insertResource" aria-label="Inserir recurs" title="Inserir enllaç, PDF o vídeo">
+                    <i class="fa-solid fa-paperclip"></i>
+                </button>
+                <button type="button" class="toolbar-action" id="insertDivider" aria-label="Inserir separador" title="Inserir separador">
+                    <i class="fa-solid fa-minus"></i>
+                </button>
             </span>
         </div>
         <!-- Editor -->
@@ -145,6 +165,41 @@
         </footer>
     </main>
 </div>
+
+<dialog class="feature-dialog" id="tableDialog">
+    <form id="tableForm">
+        <h2>Inserir taula</h2>
+        <label>
+            Files
+            <input id="tableRows" type="number" min="1" max="12" value="3" required>
+        </label>
+        <label>
+            Columnes
+            <input id="tableColumns" type="number" min="1" max="8" value="3" required>
+        </label>
+        <div class="dialog-actions">
+            <button type="button" class="dialog-cancel" data-close-dialog="tableDialog">Cancel·lar</button>
+            <button type="submit" class="dialog-submit">Inserir</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="feature-dialog" id="resourceDialog">
+    <form id="resourceForm">
+        <h2>Afegir enllaç</h2>
+        <label>
+            Enllaç
+            <input id="resourceUrl" type="text" placeholder="https://..." required>
+        </label>
+        <p class="dialog-note">Els PDF i vídeos compatibles es detecten automàticament.</p>
+        <div class="dialog-actions">
+            <button type="button" class="dialog-cancel" data-close-dialog="resourceDialog">Cancel·lar</button>
+            <button type="submit" class="dialog-submit">Inserir enllaç</button>
+        </div>
+    </form>
+</dialog>
+
+<div class="slash-menu hidden" id="slashMenu" role="listbox" aria-label="Eines de l’editor"></div>
 
 <!-- ===================== -->
 <!-- Menú Exportació -->

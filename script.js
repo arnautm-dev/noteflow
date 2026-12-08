@@ -39,13 +39,129 @@ const readingTime = document.getElementById("readingTime");
 QUILL
 ======================================================= */
 
+const Font = Quill.import("formats/font");
+Font.whitelist = [
+    "serif",
+    "monospace",
+    "arial",
+    "georgia",
+    "times-new-roman",
+    "courier-new"
+];
+Quill.register(Font, true);
+
+const BlockEmbed = Quill.import("blots/block/embed");
+
+class ResourceBlot extends BlockEmbed {
+    static create(value) {
+        const node = super.create();
+        const resource = value || {};
+        const url = resource.url
+            ? normalizeResourceUrl(resource.url)
+            : "";
+        const type = resource.type || "link";
+        const fileId = resource.fileId || "";
+        const fileName = resource.fileName || "";
+        const title = resource.title ||
+            fileName ||
+            (url ? new URL(url).hostname : "Enllaç");
+
+        node.dataset.resourceType = type;
+        node.dataset.resourceTitle = title;
+        if (url) node.dataset.resourceUrl = url;
+        if (fileId) node.dataset.fileId = fileId;
+        if (fileName) node.dataset.fileName = fileName;
+        if (resource.fileType) node.dataset.fileType = resource.fileType;
+
+        const isLink = type === "link";
+        if (isLink) {
+            node.classList.add("ql-resource-card--link");
+        } else {
+            const heading = document.createElement("div");
+            heading.className = "resource-card__heading";
+            const icon = document.createElement("i");
+            icon.className = type === "pdf"
+                ? "fa-solid fa-file-pdf"
+                : type === "video"
+                    ? "fa-solid fa-video"
+                    : "fa-solid fa-arrow-up-right-from-square";
+            icon.setAttribute("aria-hidden", "true");
+
+            const titleElement = document.createElement(url ? "a" : "span");
+            titleElement.className = "resource-card__title";
+            titleElement.textContent = title;
+            if (url) {
+                titleElement.href = url;
+                titleElement.target = "_blank";
+                titleElement.rel = "noopener noreferrer";
+            }
+            heading.append(icon, titleElement);
+            node.appendChild(heading);
+
+            const source = document.createElement("div");
+            source.className = "resource-card__source";
+            source.textContent = url ? new URL(url).hostname : fileName;
+            node.appendChild(source);
+        }
+
+        const preview = document.createElement("div");
+        preview.className = "resource-card__preview";
+        if (url) {
+            if (isLink) {
+                createLinkPreview(preview, url);
+            } else {
+                createExternalResourcePreview(preview, type, url);
+            }
+        } else {
+            const message = document.createElement("div");
+            message.className = "resource-card__message";
+            message.textContent = "Carregant previsualització…";
+            preview.appendChild(message);
+        }
+        node.appendChild(preview);
+        return node;
+    }
+
+    static value(node) {
+        return {
+            type: node.dataset.resourceType || "link",
+            url: node.dataset.resourceUrl || "",
+            title: node.dataset.resourceTitle || "",
+            fileId: node.dataset.fileId || "",
+            fileName: node.dataset.fileName || "",
+            fileType: node.dataset.fileType || ""
+        };
+    }
+}
+
+ResourceBlot.blotName = "resource";
+ResourceBlot.tagName = "div";
+ResourceBlot.className = "ql-resource-card";
+
+class DividerBlot extends BlockEmbed {}
+
+DividerBlot.blotName = "divider";
+DividerBlot.tagName = "hr";
+Quill.register(ResourceBlot);
+Quill.register(DividerBlot);
+
 const quill = new Quill("#editor", {
     theme: "snow",
     modules: {
-        toolbar: "#toolbar"
+        toolbar: "#toolbar",
+        table: true
     },
     placeholder: "Escriu aquí..."
 });
+
+document.addEventListener("click", event => {
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest(".resource-link-preview");
+    if (!link || !quill.root.contains(link)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    window.open(link.href, "_blank", "noopener,noreferrer");
+}, true);
 
 /* =======================================================
 DADES
@@ -55,6 +171,12 @@ let notes = loadNotes();
 let activeId = null;
 let saveTimeout = null;
 let draggedNoteId = null;
+let lastSelection = { index: 0, length: 0 };
+let slashStart = null;
+let slashEnd = null;
+let slashActiveIndex = 0;
+let attachmentDatabasePromise = null;
+const attachmentObjectUrls = new Set();
 
 /* =======================================================
 FUNCIONS
@@ -91,6 +213,284 @@ function getActiveNote() {
     );
 }
 
+function normalizeResourceUrl(value) {
+    try {
+        const url = new URL(
+            /^https?:\/\//i.test(value)
+                ? value
+                : `https://${value}`
+        );
+        if (url.protocol !== "http:" && url.protocol !== "https:") {
+            return "";
+        }
+        return url.href;
+    }
+    catch {
+        return "";
+    }
+}
+
+function getVideoEmbedUrl(value) {
+    const url = new URL(value);
+    const host = url.hostname.replace(/^www\./, "");
+
+    if (host === "youtu.be") {
+        return `https://www.youtube-nocookie.com/embed/${url.pathname.slice(1)}`;
+    }
+    if (host === "youtube.com" || host === "m.youtube.com") {
+        const id = url.searchParams.get("v");
+        return id
+            ? `https://www.youtube-nocookie.com/embed/${id}`
+            : "";
+    }
+    if (host === "vimeo.com") {
+        const id = url.pathname.split("/").filter(Boolean)[0];
+        return id ? `https://player.vimeo.com/video/${id}` : "";
+    }
+    return "";
+}
+
+function detectResourceType(value) {
+    const url = new URL(value);
+    if (/\.pdf$/i.test(url.pathname)) return "pdf";
+    if (
+        getVideoEmbedUrl(value) ||
+        /\.(mp4|webm|ogg|mov|m4v)$/i.test(url.pathname)
+    ) {
+        return "video";
+    }
+    return "link";
+}
+
+function createLinkPreview(preview, url) {
+    const parsedUrl = new URL(url);
+    const card = document.createElement("a");
+    card.className = "resource-link-preview";
+    card.href = url;
+    card.target = "_blank";
+    card.rel = "noopener noreferrer";
+
+    const thumbnail = document.createElement("div");
+    thumbnail.className = "resource-link-preview__thumbnail";
+    const isImage = /\.(avif|gif|jpe?g|png|svg|webp)(?:$|[?#])/i.test(url);
+    const image = document.createElement("img");
+    image.src = isImage
+        ? url
+        : new URL("/favicon.ico", parsedUrl.origin).href;
+    image.alt = isImage ? "Previsualització de la imatge" : "";
+    image.loading = "lazy";
+    image.referrerPolicy = "no-referrer";
+    if (isImage) {
+        image.classList.add("resource-link-preview__image--cover");
+        thumbnail.classList.add("resource-link-preview__thumbnail--cover");
+    }
+
+    const fallback = document.createElement("span");
+    fallback.className = "resource-link-preview__fallback";
+    fallback.textContent = parsedUrl.hostname.charAt(0).toUpperCase();
+    image.addEventListener("error", () => image.replaceWith(fallback), { once: true });
+    thumbnail.appendChild(image);
+
+    const details = document.createElement("span");
+    details.className = "resource-link-preview__details";
+    const domain = document.createElement("strong");
+    domain.textContent = parsedUrl.hostname;
+    const path = document.createElement("small");
+    path.textContent = parsedUrl.pathname === "/"
+        ? "Obrir pàgina web"
+        : parsedUrl.pathname;
+    details.append(domain, path);
+    card.append(thumbnail, details);
+    preview.appendChild(card);
+}
+
+function createExternalResourcePreview(preview, type, url) {
+    if (type === "pdf") {
+        const frame = document.createElement("iframe");
+        frame.className = "resource-pdf";
+        frame.src = url;
+        frame.title = "Previsualització del PDF";
+        frame.loading = "lazy";
+        frame.referrerPolicy = "no-referrer";
+        preview.appendChild(frame);
+        return;
+    }
+
+    const embedUrl = getVideoEmbedUrl(url);
+    if (embedUrl && type === "video") {
+        const frame = document.createElement("iframe");
+        frame.src = embedUrl;
+        frame.title = "Previsualització del vídeo";
+        frame.loading = "lazy";
+        frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+        frame.allowFullscreen = true;
+        frame.referrerPolicy = "no-referrer";
+        preview.appendChild(frame);
+        return;
+    }
+
+    if (type === "video" &&
+        /\.(mp4|webm|ogg|mov|m4v)(?:$|[?#])/i.test(url)) {
+        const video = document.createElement("video");
+        video.controls = true;
+        video.preload = "metadata";
+        const source = document.createElement("source");
+        source.src = url;
+        video.appendChild(source);
+        preview.appendChild(video);
+        return;
+    }
+
+    const message = document.createElement("div");
+    message.className = "resource-card__message";
+    message.textContent = "Obre l’enllaç per veure el vídeo.";
+    preview.appendChild(message);
+}
+
+function openAttachmentDatabase() {
+    if (!window.indexedDB) {
+        return Promise.reject(
+            new Error("Aquest navegador no admet l’emmagatzematge de fitxers locals.")
+        );
+    }
+    if (attachmentDatabasePromise) return attachmentDatabasePromise;
+
+    attachmentDatabasePromise = new Promise((resolve, reject) => {
+        const request = indexedDB.open("noteflow55-attachments", 1);
+        request.onupgradeneeded = () => {
+            const database = request.result;
+            if (!database.objectStoreNames.contains("attachments")) {
+                database.createObjectStore("attachments", { keyPath: "id" });
+            }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(
+            request.error || new Error("No s’ha pogut obrir la base de fitxers.")
+        );
+    });
+    return attachmentDatabasePromise;
+}
+
+async function loadAttachment(id) {
+    const database = await openAttachmentDatabase();
+    return new Promise((resolve, reject) => {
+        const transaction = database.transaction("attachments", "readonly");
+        const request = transaction.objectStore("attachments").get(id);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(
+            request.error || new Error("No s’ha pogut llegir el fitxer local.")
+        );
+    });
+}
+
+function getAttachmentIdsFromHtml(html) {
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    return Array.from(
+        container.querySelectorAll(".ql-resource-card[data-file-id]"),
+        card => card.dataset.fileId
+    );
+}
+
+async function removeUnusedAttachments(candidateIds) {
+    const referencedIds = new Set(
+        notes.flatMap(note => getAttachmentIdsFromHtml(note.content))
+    );
+    const unusedIds = candidateIds.filter(id => !referencedIds.has(id));
+    if (!unusedIds.length) return;
+
+    const database = await openAttachmentDatabase();
+    await new Promise((resolve, reject) => {
+        const transaction = database.transaction("attachments", "readwrite");
+        const store = transaction.objectStore("attachments");
+        unusedIds.forEach(id => store.delete(id));
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(
+            transaction.error || new Error("No s’han pogut eliminar fitxers orfes.")
+        );
+        transaction.onabort = () => reject(
+            transaction.error || new Error("S’ha interromput la neteja dels fitxers.")
+        );
+    });
+}
+
+function releaseAttachmentObjectUrls() {
+    attachmentObjectUrls.forEach(url => URL.revokeObjectURL(url));
+    attachmentObjectUrls.clear();
+}
+
+function hydrateExternalResourcePreviews() {
+    quill.root.querySelectorAll(
+        ".ql-resource-card[data-resource-url]:not([data-file-id])"
+    ).forEach(card => {
+        const preview = card.querySelector(".resource-card__preview");
+        if (!preview) return;
+        const type = card.dataset.resourceType || "link";
+        if (type === "link") {
+            card.classList.add("ql-resource-card--link");
+            card.querySelector(".resource-card__heading")?.remove();
+            card.querySelector(".resource-card__source")?.remove();
+            if (preview.querySelector(".resource-link-preview")) return;
+            preview.replaceChildren();
+            createLinkPreview(preview, card.dataset.resourceUrl);
+            return;
+        }
+        if (preview.childElementCount) return;
+        createExternalResourcePreview(
+            preview,
+            type,
+            card.dataset.resourceUrl
+        );
+    });
+}
+
+async function hydrateLocalResourcePreviews() {
+    releaseAttachmentObjectUrls();
+    const cards = quill.root.querySelectorAll(
+        ".ql-resource-card[data-file-id]"
+    );
+
+    await Promise.all(Array.from(cards, async card => {
+        const preview = card.querySelector(".resource-card__preview");
+        try {
+            const record = await loadAttachment(card.dataset.fileId);
+            if (!record) {
+                throw new Error("No s’ha trobat el fitxer desat.");
+            }
+
+            const url = URL.createObjectURL(record.blob);
+            attachmentObjectUrls.add(url);
+            preview.replaceChildren();
+
+            if (record.type === "application/pdf" || card.dataset.resourceType === "pdf") {
+                const frame = document.createElement("iframe");
+                frame.className = "resource-pdf";
+                frame.src = url;
+                frame.title = `Previsualització de ${record.name}`;
+                preview.appendChild(frame);
+            } else if (record.type.startsWith("video/") || card.dataset.resourceType === "video") {
+                const video = document.createElement("video");
+                video.controls = true;
+                video.preload = "metadata";
+                video.src = url;
+                preview.appendChild(video);
+            }
+
+            const downloadLink = document.createElement("a");
+            downloadLink.href = url;
+            downloadLink.download = record.name;
+            downloadLink.textContent = `Obrir ${record.name}`;
+            downloadLink.className = "resource-card__title";
+            preview.appendChild(downloadLink);
+        }
+        catch (error) {
+            preview.textContent = error instanceof Error
+                ? `No s’ha pogut carregar la previsualització: ${error.message}`
+                : "No s’ha pogut carregar la previsualització del fitxer.";
+        }
+    }));
+}
+
 /* =======================================================
 CREAR NOTA
 ======================================================= */
@@ -119,6 +519,7 @@ function deleteNote(id) {
     if (!confirm("Eliminar aquesta nota?")) {
         return;
     }
+    const deletedNote = notes.find(note => note.id === id);
     notes = notes.filter(
         note => note.id !== id
     );
@@ -129,6 +530,13 @@ function deleteNote(id) {
     }
 
     saveNotes();
+    if (deletedNote) {
+        const attachmentIds = getAttachmentIdsFromHtml(deletedNote.content);
+        void removeUnusedAttachments(attachmentIds).catch(error => {
+            saveStatus.textContent = "No s’han pogut netejar els fitxers antics";
+            console.error(error);
+        });
+    }
     render();
 
 }
@@ -151,7 +559,7 @@ function updateActiveNote() {
     const note = getActiveNote();
     if (!note) return;
     note.title = noteTitle.value;
-    note.content = quill.root.innerHTML;
+    note.content = getEditorContentForStorage();
     note.updatedAt = Date.now();
     autoSave();
 
@@ -303,6 +711,7 @@ function renderList() {
 function renderEditor() {
     const note = getActiveNote();
     if (!note) {
+        releaseAttachmentObjectUrls();
         noteTitle.value = "";
         quill.setContents([]);
         updateCounters();
@@ -315,6 +724,8 @@ function renderEditor() {
         quill.root.innerHTML =
             note.content || "";
     }
+    hydrateExternalResourcePreviews();
+    void hydrateLocalResourcePreviews();
     updateCounters();
 
 }
@@ -349,6 +760,20 @@ function reorderNotes(sourceId, targetId, insertAfter) {
 /* =======================================================
 UTILITATS
 ======================================================= */
+
+function getEditorContentForStorage() {
+    const copy = quill.root.cloneNode(true);
+    copy.querySelectorAll(
+        ".ql-resource-card[data-file-id] .resource-card__preview"
+    ).forEach(preview => {
+        preview.replaceChildren();
+        const message = document.createElement("div");
+        message.className = "resource-card__message";
+        message.textContent = "Fitxer local";
+        preview.appendChild(message);
+    });
+    return copy.innerHTML;
+}
 
 function stripHtml(html) {
     const div =
@@ -391,6 +816,235 @@ function updateCounters() {
 
 }
 
+function getSavedSelection() {
+    const current = quill.getSelection();
+    if (current) lastSelection = current;
+    const maxIndex = Math.max(0, quill.getLength() - 1);
+    return {
+        index: Math.min(lastSelection.index, maxIndex),
+        length: Math.min(lastSelection.length, maxIndex - lastSelection.index)
+    };
+}
+
+function restoreSavedSelection() {
+    const range = getSavedSelection();
+    quill.setSelection(range.index, range.length, "silent");
+    return range;
+}
+
+function getBlockInsertionIndex(range) {
+    const [table] = quill.getModule("table").getTable(range);
+    if (!table) return range.index;
+    return Math.min(
+        table.offset() + table.length(),
+        quill.getLength() - 1
+    );
+}
+
+function openTableDialog() {
+    const range = quill.getSelection();
+    if (range) lastSelection = range;
+    document.getElementById("tableDialog").showModal();
+}
+
+function openResourceDialog() {
+    const range = quill.getSelection();
+    if (range) lastSelection = range;
+    const form = document.getElementById("resourceForm");
+    form.reset();
+    document.getElementById("resourceDialog").showModal();
+    document.getElementById("resourceUrl").focus();
+}
+
+function insertTable(rows, columns) {
+    const range = restoreSavedSelection();
+    const tableModule = quill.getModule("table");
+    const [currentTable] = tableModule.getTable(range);
+    if (currentTable) {
+        quill.setSelection(getBlockInsertionIndex(range), 0, "silent");
+    } else if (range.length) {
+        quill.deleteText(range.index, range.length, "user");
+    }
+    tableModule.insertTable(rows, columns);
+}
+
+function insertResource(value) {
+    const range = restoreSavedSelection();
+    const index = getBlockInsertionIndex(range);
+    if (range.length && index === range.index) {
+        quill.deleteText(range.index, range.length, "user");
+    }
+    quill.insertEmbed(index, "resource", value, "user");
+    quill.insertText(index + 1, "\n", "user");
+    quill.setSelection(index + 2, 0, "silent");
+    lastSelection = { index: index + 2, length: 0 };
+    void hydrateLocalResourcePreviews();
+}
+
+function insertCallout() {
+    const range = restoreSavedSelection();
+    const index = getBlockInsertionIndex(range);
+    quill.formatLine(
+        index,
+        index === range.index ? Math.max(1, range.length) : 1,
+        "blockquote",
+        true,
+        "user"
+    );
+}
+
+function insertTaskList() {
+    const range = restoreSavedSelection();
+    quill.formatLine(
+        range.index,
+        Math.max(1, range.length),
+        "list",
+        "check",
+        "user"
+    );
+}
+
+function insertDivider() {
+    const range = restoreSavedSelection();
+    const index = getBlockInsertionIndex(range);
+    if (range.length && index === range.index) {
+        quill.deleteText(range.index, range.length, "user");
+    }
+    quill.insertEmbed(index, "divider", true, "user");
+    quill.setSelection(index + 1, 0, "silent");
+    lastSelection = { index: index + 1, length: 0 };
+}
+
+const slashCommands = [
+    { id: "table", label: "Taula", keywords: "table", description: "Insereix una taula", action: openTableDialog },
+    { id: "resource", label: "Enllaç o fitxer", keywords: "link pdf video vídeo", description: "Afegeix un enllaç, PDF o vídeo", action: openResourceDialog },
+    { id: "task", label: "Llista de tasques", keywords: "task checklist", description: "Insereix una casella de selecció", action: insertTaskList },
+    { id: "callout", label: "Avís destacat", keywords: "callout", description: "Ressalta un paràgraf", action: insertCallout },
+    { id: "divider", label: "Separador", keywords: "divider", description: "Insereix una línia horitzontal", action: insertDivider }
+];
+
+function hideSlashMenu() {
+    slashStart = null;
+    slashEnd = null;
+    document.getElementById("slashMenu").classList.add("hidden");
+}
+
+function updateSlashMenu() {
+    if (slashStart === null) return;
+    const range = quill.getSelection();
+    if (!range || range.index < slashStart) {
+        hideSlashMenu();
+        return;
+    }
+
+    const typed = quill.getText(slashStart, range.index - slashStart);
+    if (!typed.startsWith("/") || typed.includes("\n")) {
+        hideSlashMenu();
+        return;
+    }
+
+    slashEnd = range.index;
+    const query = typed.slice(1).toLowerCase();
+    const matches = slashCommands.filter(command =>
+        `${command.label} ${command.keywords}`.toLowerCase().includes(query)
+    );
+    const menu = document.getElementById("slashMenu");
+    menu.replaceChildren();
+
+    if (!matches.length) {
+        const empty = document.createElement("div");
+        empty.className = "slash-command";
+        empty.textContent = "Cap eina coincideix";
+        menu.appendChild(empty);
+    } else {
+        slashActiveIndex = Math.min(slashActiveIndex, matches.length - 1);
+        matches.forEach((command, index) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "slash-command";
+            button.setAttribute("role", "option");
+            if (index === slashActiveIndex) button.classList.add("active");
+            button.innerHTML =
+                `<span>${escapeHtml(command.label)}</span>` +
+                `<small>${escapeHtml(command.description)}</small>`;
+            button.addEventListener("mousedown", event => event.preventDefault());
+            button.addEventListener("click", () => runSlashCommand(command.id));
+            menu.appendChild(button);
+        });
+    }
+
+    const bounds = quill.getBounds(range.index);
+    const editorRect = quill.container.getBoundingClientRect();
+    menu.style.left = `${Math.max(12, Math.min(
+        editorRect.left + bounds.left,
+        window.innerWidth - 272
+    ))}px`;
+    menu.style.top = `${Math.min(
+        editorRect.top + bounds.bottom + 4,
+        window.innerHeight - 340
+    )}px`;
+    menu.classList.remove("hidden");
+}
+
+function runSlashCommand(commandId) {
+    const command = slashCommands.find(item => item.id === commandId);
+    if (!command || slashStart === null || slashEnd === null) return;
+
+    const start = slashStart;
+    const length = slashEnd - slashStart;
+    hideSlashMenu();
+    quill.setSelection(start, length, "silent");
+    quill.deleteText(start, length, "user");
+    quill.setSelection(start, 0, "silent");
+    lastSelection = { index: start, length: 0 };
+    command.action();
+}
+
+function handleEditorKeydown(event) {
+    const menu = document.getElementById("slashMenu");
+    if (!menu.classList.contains("hidden")) {
+        const options = Array.from(menu.querySelectorAll(".slash-command[role=option]"));
+        if (options.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+            event.preventDefault();
+            slashActiveIndex = (slashActiveIndex +
+                (event.key === "ArrowDown" ? 1 : -1) +
+                options.length) % options.length;
+            options.forEach((option, index) =>
+                option.classList.toggle("active", index === slashActiveIndex)
+            );
+            return;
+        }
+        if (event.key === "Enter" && options.length) {
+            event.preventDefault();
+            event.stopPropagation();
+            options[slashActiveIndex].click();
+            return;
+        }
+        if (event.key === "Escape") {
+            event.preventDefault();
+            hideSlashMenu();
+            return;
+        }
+    }
+
+    if (event.key === "/" && slashStart === null) {
+        const range = quill.getSelection();
+        if (!range || range.length) return;
+        const [line] = quill.getLine(range.index);
+        const lineStart = quill.getIndex(line);
+        if (quill.getText(lineStart, range.index - lineStart).trim() === "") {
+            slashStart = range.index;
+            slashActiveIndex = 0;
+        }
+    } else if (slashStart !== null && event.key === "Escape") {
+        hideSlashMenu();
+    }
+
+    if (slashStart !== null) {
+        window.setTimeout(updateSlashMenu, 0);
+    }
+}
+
 /* =======================================================
 CERCA
 ======================================================= */
@@ -416,6 +1070,93 @@ quill.on(
         updateActiveNote();
     }
 );
+
+quill.on("selection-change", range => {
+    if (!range) return;
+    lastSelection = range;
+    if (slashStart !== null) updateSlashMenu();
+});
+
+quill.root.addEventListener("keydown", handleEditorKeydown);
+
+document.getElementById("insertTable").addEventListener(
+    "click",
+    openTableDialog
+);
+document.getElementById("insertResource").addEventListener(
+    "click",
+    () => openResourceDialog()
+);
+const insertCalloutButton = document.getElementById("insertCallout");
+if (insertCalloutButton) {
+    insertCalloutButton.addEventListener("click", insertCallout);
+}
+document.getElementById("insertDivider").addEventListener(
+    "click",
+    insertDivider
+);
+
+document.getElementById("tableForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const rows = Number(document.getElementById("tableRows").value);
+    const columns = Number(document.getElementById("tableColumns").value);
+    if (!Number.isInteger(rows) || rows < 1 || rows > 12 ||
+        !Number.isInteger(columns) || columns < 1 || columns > 8) {
+        alert("La taula ha de tenir entre 1 i 12 files i entre 1 i 8 columnes.");
+        return;
+    }
+
+    insertTable(rows, columns);
+    document.getElementById("tableDialog").close();
+});
+
+document.getElementById("resourceForm").addEventListener(
+    "submit",
+    event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const submitButton = form.querySelector('[type="submit"]');
+        submitButton.disabled = true;
+
+        try {
+            const url = normalizeResourceUrl(
+                document.getElementById("resourceUrl").value.trim()
+            );
+            if (!url) {
+                throw new Error("Introdueix un enllaç web vàlid que comenci amb http:// o https://.");
+            }
+
+            insertResource({
+                type: detectResourceType(url),
+                url,
+                title: new URL(url).hostname
+            });
+            document.getElementById("resourceDialog").close();
+            form.reset();
+        }
+        catch (error) {
+            const message = error instanceof Error
+                ? error.message
+                : "No s’ha pogut inserir el recurs.";
+            alert(`No s’ha pogut inserir el recurs: ${message}`);
+        }
+        finally {
+            submitButton.disabled = false;
+        }
+    }
+);
+
+document.querySelectorAll("[data-close-dialog]").forEach(button => {
+    button.addEventListener("click", () => {
+        document.getElementById(button.dataset.closeDialog).close();
+    });
+});
+
+document.querySelectorAll("dialog").forEach(dialog => {
+    dialog.addEventListener("click", event => {
+        if (event.target === dialog) dialog.close();
+    });
+});
 
 /* =======================================================
 COLOR PICKER
@@ -646,6 +1387,10 @@ document.addEventListener(
             exportMenu.contains(e.target);
         const clickedColorPicker =
             colorPicker.contains(e.target);
+        const clickedSlashMenu =
+            document.getElementById("slashMenu").contains(e.target);
+        const clickedEditor =
+            quill.root.contains(e.target);
 
         if (
             !clickedExportMenu &&
@@ -659,6 +1404,10 @@ document.addEventListener(
             !clickedColorBtn
         ) {
             colorPicker.classList.add("hidden");
+        }
+
+        if (!clickedSlashMenu && !clickedEditor) {
+            hideSlashMenu();
         }
     }
 );

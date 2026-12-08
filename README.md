@@ -15,6 +15,12 @@ All notes are automatically stored in the browser using `localStorage`, allowing
 * Bold, italic, underline, and strikethrough formatting.
 * Text colors and highlights.
 * Bullet and numbered lists.
+* Checklists, callouts, and dividers.
+* Tables.
+* Font family selection.
+* Slash-command menu for inserting editor blocks.
+* Link cards with automatic PDF/video detection from URLs.
+* Previously inserted local PDF and video attachments.
 * Code blocks.
 * Blockquotes.
 * Image insertion.
@@ -27,7 +33,7 @@ All notes are automatically stored in the browser using `localStorage`, allowing
 * Character counter.
 * Estimated reading time.
 * Light and dark themes.
-* Fully offline functionality.
+* Offline note editing and local attachment storage.
 * Local storage support.
 
 ## Technologies
@@ -54,9 +60,12 @@ noteflow/
 
 ## Storage
 
-All notes are stored locally in your browser using `localStorage`.
+Notes are stored locally in your browser using `localStorage`. Previously inserted
+local PDF and video attachments remain stored in IndexedDB. New links are classified
+as web pages, PDFs, or supported videos based on their URL.
 
-No data is sent to external servers, and no online database is required.
+Note and attachment data is not uploaded to an app server. URL previews load from
+the external providers linked in a note and require an internet connection.
 
 ## Browser Compatibility
 
