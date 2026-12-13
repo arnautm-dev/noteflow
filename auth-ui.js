@@ -34,11 +34,24 @@
 
     function getDisplayName(user) {
         if (!user) return "";
-        return user.name ||
-            user.full_name ||
-            [user.given_name, user.family_name].filter(Boolean).join(" ") ||
-            user.preferred_username ||
-            "";
+        const metadata = user.user_metadata || {};
+        const email = typeof user.email === "string"
+            ? user.email.trim().toLowerCase()
+            : "";
+        const candidates = [
+            metadata.full_name,
+            metadata.name,
+            user.name,
+            user.full_name,
+            [user.given_name, user.family_name].filter(Boolean).join(" ")
+        ];
+
+        for (const candidate of candidates) {
+            if (typeof candidate !== "string") continue;
+            const name = candidate.trim();
+            if (name && name.toLowerCase() !== email) return name;
+        }
+        return "";
     }
 
     function renderAccount(session) {
