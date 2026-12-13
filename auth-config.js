@@ -6,7 +6,7 @@ window.NOTEFLOW_AUTH_CONFIG = {
     // Pendent de configuracio: obteniu l'adreca del projecte/AuthIdenta
     // (per exemple, https://<project-ref>.supabase.co).
     projectUrl: "https://bohirhfeokubxnqwxqee.supabase.co",
-    discoveryUrl: "",
+    discoveryUrl: "https://bohirhfeokubxnqwxqee.supabase.co/auth/v1/.well-known/openid-configuration",
 
     // Si el proveidor no publica discovery, configureu aquests endpoints
     // amb les adreces reals proporcionades per AuthIdenta.
