@@ -1004,6 +1004,11 @@ body.dark .auth-error{
     gap:18px;
 }
 
+#openAuthIdenta{
+    width:100%;
+    white-space:nowrap;
+}
+
 .account-panel dl{
     display:grid;
     gap:10px;
