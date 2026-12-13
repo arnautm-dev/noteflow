@@ -173,9 +173,17 @@
     }
 
     async function logout(endpoints, session) {
-        if (endpoints.revocationEndpoint && session.accessToken) {
+        NoteflowSession.clear();
+        clearPkceState();
+
+        if (
+            endpoints &&
+            endpoints.revocationEndpoint &&
+            session &&
+            session.accessToken
+        ) {
             try {
-                await fetch(endpoints.revocationEndpoint, {
+                const response = await fetch(endpoints.revocationEndpoint, {
                     method: "POST",
                     headers: { "Content-Type": "application/x-www-form-urlencoded" },
                     body: new URLSearchParams({
@@ -183,12 +191,15 @@
                         client_id: config.clientId
                     })
                 });
+                if (!response.ok) {
+                    console.warn("AuthIdenta no ha pogut revocar la sessio; la sessio local s'ha tancat.");
+                }
             }
             catch {
-                // The local session is always cleared below.
+                console.warn("No s'ha pogut contactar amb AuthIdenta per revocar la sessio; la sessio local s'ha tancat.");
             }
         }
-        if (endpoints.endSessionEndpoint) {
+        if (endpoints && endpoints.endSessionEndpoint) {
             const url = new URL(endpoints.endSessionEndpoint);
             url.searchParams.set("post_logout_redirect_uri", window.location.origin + "/");
             url.searchParams.set("client_id", config.clientId);

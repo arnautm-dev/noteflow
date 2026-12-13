@@ -116,12 +116,17 @@
                 }
             },
             async () => {
-                if (activeEndpoints) {
-                    await NoteflowOAuth.logout(activeEndpoints, activeSession);
+                const session = activeSession;
+                const endpoints = activeEndpoints;
+                NoteflowSession.clear();
+                NoteflowOAuth.clearPkceState();
+                activeSession = null;
+                activeEndpoints = null;
+
+                if (endpoints) {
+                    await NoteflowOAuth.logout(endpoints, session);
                 }
                 else {
-                    NoteflowSession.clear();
-                    NoteflowOAuth.clearPkceState();
                     window.location.replace("/");
                 }
             }
