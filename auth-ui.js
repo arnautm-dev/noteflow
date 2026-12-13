@@ -59,12 +59,6 @@
             getDisplayName(session.user) || "Nom no disponible";
         document.getElementById("accountEmail").textContent =
             session.user.email || "Correu no disponible";
-        document.getElementById("accountVerified").textContent =
-            session.user.email_verified === true
-                ? "Correu verificat"
-                : session.user.email_verified === false
-                    ? "Correu no verificat"
-                    : "Verificacio no disponible";
         document.getElementById("accountStatus").textContent =
             NoteflowSession.isExpired(session)
                 ? "Caducada"
@@ -86,9 +80,10 @@
             });
         });
         document.getElementById("logoutButton").addEventListener("click", () => {
-            if (window.confirm("Vols tancar la sessio?")) {
                 onLogout();
-            }
+        });
+        document.getElementById("openAuthIdenta").addEventListener("click", () => {
+                window.open('https://authidenta.netlify.app/', '_blank', 'noopener,noreferrer');
         });
     }
 
