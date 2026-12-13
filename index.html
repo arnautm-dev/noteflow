@@ -18,7 +18,33 @@
     <link rel="icon" type="image/pAng" href="icon.png">
 </head>
 <body>
-<div class="app">
+<div class="auth-screen" id="authScreen" role="main" aria-live="polite">
+    <div class="auth-card">
+        <div class="auth-brand">
+            <span class="auth-brand-mark">N</span>
+            <h1>Noteflow55</h1>
+        </div>
+        <div id="authLoading" class="auth-loading">
+            <span class="auth-spinner" aria-hidden="true"></span>
+            <p>Comprovant la sessio...</p>
+        </div>
+        <div id="authLogin" class="auth-login hidden">
+            <h2>Les teves notes, en el teu dispositiu</h2>
+            <p>Inicia sessio amb AuthIdenta per accedir a Noteflow55.</p>
+            <button type="button" id="authLoginButton" class="auth-primary">
+                <i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i>
+                Continua amb AuthIdenta
+            </button>
+            <p id="authError" class="auth-error hidden" role="alert"></p>
+            <button type="button" id="authRetryButton" class="auth-secondary hidden">
+                Torna-ho a provar
+            </button>
+            <p class="auth-provider">L'autenticacio es gestiona mitjancant AuthIdenta.</p>
+        </div>
+    </div>
+</div>
+
+<div class="app" id="app" hidden>
     <!-- ===================== -->
     <!-- SIDEBAR -->
     <!-- ===================== -->
@@ -58,6 +84,9 @@
                 >
             </div>
             <div class="right">
+                <button id="accountBtn" aria-label="Compte" title="Compte">
+                    <i class="fa-solid fa-user"></i>
+                </button>
                 <button id="colorBtn">
                     <i class="fa-solid fa-palette"></i>
                 </button>
@@ -238,11 +267,48 @@
     <button class="color" data-color="#93C47D" style="background:#93C47D"></button>
 </div>
 
+<dialog class="feature-dialog" id="accountDialog">
+    <div class="account-panel">
+        <h2>Compte</h2>
+        <dl>
+            <div>
+                <dt>Nom</dt>
+                <dd id="accountName"></dd>
+            </div>
+            <div>
+                <dt>Correu electronic</dt>
+                <dd id="accountEmail"></dd>
+            </div>
+            <div>
+                <dt>Verificacio</dt>
+                <dd id="accountVerified"></dd>
+            </div>
+            <div>
+                <dt>Proveidor</dt>
+                <dd>AuthIdenta</dd>
+            </div>
+            <div>
+                <dt>Estat de la sessio</dt>
+                <dd id="accountStatus"></dd>
+            </div>
+        </dl>
+        <div class="dialog-actions">
+            <button type="button" class="dialog-cancel" data-close-account>Tancar</button>
+            <button type="button" class="dialog-submit" id="logoutButton">Tanca la sessio</button>
+        </div>
+    </div>
+</dialog>
+
 <!-- Llibreries -->
 <script src="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <!-- JS -->
+<script src="auth-config.js"></script>
+<script src="auth-oauth.js"></script>
+<script src="auth-session.js"></script>
+<script src="auth-ui.js"></script>
+<script src="auth.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

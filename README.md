@@ -58,6 +58,27 @@ noteflow/
 ├── README.md
 ```
 
+## Authentication
+
+Noteflow55 is prepared for OAuth 2.1 Authorization Code Flow with PKCE and
+AuthIdenta. The public client ID is already configured in `auth-config.js`.
+
+Before the real flow can run, set `projectUrl` or `discoveryUrl` in
+`auth-config.js` to the real AuthIdenta/Supabase project. The actual issuer,
+authorization, token, UserInfo, JWKS, logout, and revocation endpoints must come
+from AuthIdenta's configuration or OIDC discovery document. They are not
+invented by the application.
+
+The configured production callback is
+`https://noteflow55.netlify.app/auth/callback`. Register it exactly in
+AuthIdenta and configure the public client with `token_endpoint_auth_method`
+set to `none`.
+
+The application stores the session in `sessionStorage`, not in JavaScript
+cookies or `localStorage`. This preserves the session through reloads in the
+current tab, but not across tab/window restarts. Static SPA hosting is not a
+safe place for privileged Supabase keys or client secrets.
+
 ## Storage
 
 Notes are stored locally in your browser using `localStorage`. Previously inserted

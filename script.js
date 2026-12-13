@@ -1460,14 +1460,23 @@ document.addEventListener(
 INICIALITZACIÓ
 ======================================================= */
 
-loadTheme();
-loadSidebarState();
+function initializeNoteflowApp() {
+    loadTheme();
+    loadSidebarState();
 
-if(notes.length === 0){
-    createNote();
-}else{
-    activeId = notes[0].id;
-    render();
+    if(notes.length === 0){
+        createNote();
+    }else{
+        activeId = notes[0].id;
+        render();
+    }
+
+    updateCounters();
 }
 
-updateCounters();
+if (window.NoteflowAuth) {
+    window.NoteflowAuth.onReady(initializeNoteflowApp);
+}
+else {
+    initializeNoteflowApp();
+}
