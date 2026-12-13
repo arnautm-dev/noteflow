@@ -1141,8 +1141,8 @@ document.getElementById("tableForm").addEventListener("submit", event => {
     event.preventDefault();
     const rows = Number(document.getElementById("tableRows").value);
     const columns = Number(document.getElementById("tableColumns").value);
-    if (!Number.isInteger(rows) || rows < 1 || rows > 12 ||
-        !Number.isInteger(columns) || columns < 1 || columns > 8) {
+    if (!Number.isInteger(rows) || rows < 1 ||
+        !Number.isInteger(columns) || columns < 1 || columns > 30) {
         alert("La taula ha de tenir entre 1 i 12 files i entre 1 i 8 columnes.");
         return;
     }
