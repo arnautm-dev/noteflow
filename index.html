@@ -18,6 +18,9 @@
     <link rel="icon" type="image/png" href="/icon.png">
 </head>
 <body>
+<div class="development-banner" role="note">
+    Aquest lloc web està en desenvolupament
+</div>
 <div class="auth-screen" id="authScreen" role="main" aria-live="polite">
     <div class="auth-card">
         <div class="auth-brand">
@@ -26,11 +29,11 @@
         </div>
         <div id="authLoading" class="auth-loading">
             <span class="auth-spinner" aria-hidden="true"></span>
-            <p>Comprovant la sessio...</p>
+            <p>Comprovant la sessió...</p>
         </div>
         <div id="authLogin" class="auth-login hidden">
-            <h2>Les teves notes, en el teu dispositiu</h2>
-            <p>Inicia sessio amb AuthIdenta per accedir a Noteflow55.</p>
+            <h2>Les teves notes, ara al núvol</h2>
+            <p>Inicia sessió amb AuthIdenta per accedir a Noteflow55.</p>
             <button type="button" id="authLoginButton" class="auth-primary">
                 <i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i>
                 Continua amb AuthIdenta
@@ -39,7 +42,7 @@
             <button type="button" id="authRetryButton" class="auth-secondary hidden">
                 Torna-ho a provar
             </button>
-            <p class="auth-provider">L'autenticacio es gestiona mitjancant AuthIdenta.</p>
+            <p class="auth-provider">L'autenticació es gestiona mitjançant AuthIdenta.</p>
         </div>
     </div>
 </div>
@@ -269,32 +272,28 @@
 
 <dialog class="feature-dialog" id="accountDialog">
     <div class="account-panel">
-        <h2>Compte</h2>
+        <h2>El teu compte</h2>
         <dl>
             <div>
                 <dt>Nom</dt>
                 <dd id="accountName"></dd>
             </div>
             <div>
-                <dt>Correu electronic</dt>
+                <dt>Correu electrònic</dt>
                 <dd id="accountEmail"></dd>
             </div>
             <div>
-                <dt>Verificacio</dt>
+                <dt>Verificació</dt>
                 <dd id="accountVerified"></dd>
             </div>
             <div>
-                <dt>Proveidor</dt>
-                <dd>AuthIdenta</dd>
-            </div>
-            <div>
-                <dt>Estat de la sessio</dt>
+                <dt>Estat de la sessió</dt>
                 <dd id="accountStatus"></dd>
             </div>
         </dl>
         <div class="dialog-actions">
             <button type="button" class="dialog-cancel" data-close-account>Tancar</button>
-            <button type="button" class="dialog-submit" id="logoutButton">Tanca la sessio</button>
+            <button type="button" class="dialog-submit" id="logoutButton">Tanca la sessió</button>
         </div>
     </div>
 </dialog>
