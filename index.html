@@ -11,14 +11,43 @@
     <!--Quill -->
     <link href="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.snow.css" rel="stylesheet">
     <!-- CSS -->
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/style.css">
     <!--Icons-->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
     <!-- Favicon -->
-    <link rel="icon" type="image/pAng" href="icon.png">
+    <link rel="icon" type="image/png" href="/icon.png">
 </head>
 <body>
-<div class="app">
+<div class="development-banner" role="note">
+    Aquest lloc web està en desenvolupament
+</div>
+<div class="auth-screen" id="authScreen" role="main" aria-live="polite">
+    <div class="auth-card">
+        <div class="auth-brand">
+            <span class="auth-brand-mark">N</span>
+            <h1>Noteflow55</h1>
+        </div>
+        <div id="authLoading" class="auth-loading">
+            <span class="auth-spinner" aria-hidden="true"></span>
+            <p>Comprovant la sessió...</p>
+        </div>
+        <div id="authLogin" class="auth-login hidden">
+            <h2>Les teves notes, ara al núvol</h2>
+            <p>Inicia sessió amb AuthIdenta per accedir a Noteflow55.</p>
+            <button type="button" id="authLoginButton" class="auth-primary">
+                <i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i>
+                Continua amb AuthIdenta
+            </button>
+            <p id="authError" class="auth-error hidden" role="alert"></p>
+            <button type="button" id="authRetryButton" class="auth-secondary hidden">
+                Torna-ho a provar
+            </button>
+            <p class="auth-provider">L'autenticació es gestiona mitjançant AuthIdenta.</p>
+        </div>
+    </div>
+</div>
+
+<div class="app" id="app" hidden>
     <!-- ===================== -->
     <!-- SIDEBAR -->
     <!-- ===================== -->
@@ -58,6 +87,9 @@
                 >
             </div>
             <div class="right">
+                <button id="accountBtn" aria-label="Compte" title="Compte">
+                    <i class="fa-solid fa-user"></i>
+                </button>
                 <button id="colorBtn">
                     <i class="fa-solid fa-palette"></i>
                 </button>
@@ -157,6 +189,9 @@
                 <span id="saveStatus">
                     Desat
                 </span>
+                <button type="button" id="retrySave" class="retry-save hidden">
+                    Torna-ho a provar
+                </button>
             </div>
             <p><a href="mailto:arnautm-dev@proton.me" id="mail-footer">arnautm-dev@proton.me</a>
             ©2026 v2</p>
@@ -238,11 +273,44 @@
     <button class="color" data-color="#93C47D" style="background:#93C47D"></button>
 </div>
 
+<dialog class="feature-dialog" id="accountDialog">
+    <div class="account-panel">
+        <h2>El teu compte</h2>
+        <dl>
+            <div class="dialog-actions">
+                <button type="button" class="dialog-cancel" id="openAuthIdenta">Obre a AuthIdenta ↗</button>
+            </div>
+            <div>
+                <dt>Nom</dt>
+                <dd id="accountName"></dd>
+            </div>
+            <div>
+                <dt>Correu electrònic</dt>
+                <dd id="accountEmail"></dd>
+            </div>
+            <div>
+                <dt>Estat de la sessió</dt>
+                <dd id="accountStatus"></dd>
+            </div>
+        </dl>
+        <div class="dialog-actions">
+            <button type="button" class="dialog-cancel" data-close-account>Tancar</button>
+            <button type="button" class="dialog-submit" id="logoutButton">Tanca la sessió</button>
+        </div>
+    </div>
+</dialog>
+
 <!-- Llibreries -->
 <script src="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <!-- JS -->
-<script src="script.js"></script>
+<script src="/auth-config.js"></script>
+<script src="/auth-oauth.js"></script>
+<script src="/auth-session.js"></script>
+<script src="/auth-ui.js"></script>
+<script src="/auth.js"></script>
+<script src="/notes-store.js"></script>
+<script src="/script.js"></script>
 </body>
 </html>

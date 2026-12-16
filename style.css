@@ -44,6 +44,23 @@ html, body{
     color:var(--text);
 }
 
+.development-banner{
+    position:relative;
+    z-index:2001;
+    display:flex;
+    height:40px;
+    min-height:40px;
+    align-items:center;
+    justify-content:center;
+    padding:0 12px;
+    background:var(--primary);
+    color:white;
+    font-size:14px;
+    font-weight:600;
+    line-height:1.2;
+    text-align:center;
+}
+
 /* ========================= */
 
 button{
@@ -63,8 +80,12 @@ input{
 
 .app{
     display:flex;
-    height:100vh;
+    height:calc(100vh - 40px);
     overflow:hidden;
+}
+
+.app[hidden]{
+    display:none;
 }
 
 /* =======================================================
@@ -783,6 +804,22 @@ STATUS BAR
     font-size:13px;
 }
 
+.retry-save{
+    margin-left:8px;
+    padding:4px 8px;
+    border:1px solid var(--border);
+    border-radius:6px;
+    background:var(--surface);
+    color:var(--text);
+    font:inherit;
+    cursor:pointer;
+}
+
+.retry-save:disabled{
+    cursor:not-allowed;
+    opacity:.55;
+}
+
 body.sidebar-hidden .statusbar{
     padding-left:52px;
 }
@@ -859,6 +896,155 @@ UTILITATS
 
 .hidden{
     display:none !important;
+}
+
+.auth-screen{
+    position:fixed;
+    z-index:2000;
+    inset:40px 0 0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:calc(100vh - 40px);
+    padding:24px;
+    background:var(--bg);
+}
+
+.auth-card{
+    width:min(460px, 100%);
+    padding:38px;
+    border:1px solid var(--border);
+    border-radius:20px;
+    background:var(--surface);
+    box-shadow:var(--shadow);
+    text-align:center;
+}
+
+.auth-brand{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:12px;
+    margin-bottom:28px;
+}
+
+.auth-brand-mark{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:44px;
+    height:44px;
+    border-radius:12px;
+    background:var(--primary);
+    color:#fff;
+    font-size:22px;
+    font-weight:700;
+}
+
+.auth-brand h1{
+    font-size:24px;
+}
+
+.auth-loading{
+    color:var(--text-light);
+}
+
+.auth-spinner{
+    display:block;
+    width:34px;
+    height:34px;
+    margin:0 auto 14px;
+    border:3px solid var(--border);
+    border-top-color:var(--primary);
+    border-radius:50%;
+    animation:spin .8s linear infinite;
+}
+
+@keyframes spin{
+    to{ transform:rotate(360deg); }
+}
+
+.auth-login h2{
+    margin-bottom:10px;
+    font-size:22px;
+}
+
+.auth-login > p{
+    color:var(--text-light);
+    line-height:1.6;
+}
+
+.auth-primary,
+.auth-secondary{
+    width:100%;
+    min-height:48px;
+    margin-top:20px;
+    border-radius:12px;
+    font-weight:600;
+}
+
+.auth-primary{
+    background:var(--primary);
+    color:#fff;
+}
+
+.auth-primary:hover{
+    filter:brightness(.96);
+    transform:translateY(-1px);
+}
+
+.auth-secondary{
+    background:var(--surface-2);
+    color:var(--text);
+}
+
+.auth-error{
+    margin-top:14px;
+    padding:10px 12px;
+    border-radius:8px;
+    background:rgba(208,68,68,.10);
+    color:#b63838;
+}
+
+body.dark .auth-error{
+    color:#ff9a9a;
+}
+
+.auth-provider{
+    margin-top:16px;
+    font-size:12px;
+}
+
+.account-panel{
+    display:grid;
+    gap:18px;
+}
+
+#openAuthIdenta{
+    width:110%;
+    white-space:nowrap;
+}
+
+.account-panel dl{
+    display:grid;
+    gap:10px;
+}
+
+.account-panel dl div{
+    display:grid;
+    grid-template-columns:150px 1fr;
+    gap:12px;
+    padding:10px 0;
+    border-bottom:1px solid var(--border);
+}
+
+.account-panel dt{
+    color:var(--text-light);
+    font-size:13px;
+}
+
+.account-panel dd{
+    overflow-wrap:anywhere;
 }
 
 .fade{

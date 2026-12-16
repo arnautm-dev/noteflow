@@ -7,7 +7,6 @@ Script.js
 CONFIG
 ======================================================= */
 
-const STORAGE_KEY = "notes-v2";
 const THEME_KEY = "notes-theme";
 const SIDEBAR_KEY = "notes-sidebar";
 
@@ -32,6 +31,7 @@ const themeBtn = document.getElementById("themeBtn");
 const sidebarToggle = document.getElementById("sidebarToggle");
 
 const saveStatus = document.getElementById("saveStatus");
+const retrySaveBtn = document.getElementById("retrySave");
 
 const wordCount = document.getElementById("wordCount");
 const charCount = document.getElementById("charCount");
@@ -169,44 +169,84 @@ document.addEventListener("click", event => {
 DADES
 ======================================================= */
 
-let notes = loadNotes();
+let notes = [];
 let activeId = null;
-let saveTimeout = null;
 let draggedNoteId = null;
 let lastSelection = { index: 0, length: 0 };
 let slashStart = null;
 let slashEnd = null;
 let slashActiveIndex = 0;
 let attachmentDatabasePromise = null;
+let notesReady = false;
+let creatingNote = false;
 const attachmentObjectUrls = new Set();
+const saveTimers = new Map();
+const saveOperations = new Map();
+const noteRevisions = new Map();
+const lastEditedAt = new Map();
+const noteSaveStates = new Map();
+const deletingNoteIds = new Set();
 
 /* =======================================================
 FUNCIONS
 ======================================================= */
 
-function uid() {
-    return (
-        Date.now().toString(36) +
-        Math.random().toString(36).slice(2, 7)
-    );
-
-}
-
-function loadNotes() {
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : [];
-    }
-    catch {
-        return [];
+function setSaveStatus(message, state, noteId, retryable) {
+    noteSaveStates.set(noteId || "__global__", {
+        message,
+        state,
+        retryable: retryable !== false
+    });
+    if (!noteId || noteId === activeId) {
+        saveStatus.textContent = message;
+        retrySaveBtn.classList.toggle(
+            "hidden",
+            state !== "error" || retryable === false
+        );
     }
 }
 
-function saveNotes() {
-    localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(notes)
+function renderSaveStatus() {
+    if (!navigator.onLine) {
+        saveStatus.textContent = "Cal connexió a Internet per editar les notes";
+        retrySaveBtn.classList.add("hidden");
+        return;
+    }
+    const globalStatus = noteSaveStates.get("__global__");
+    const status = globalStatus && globalStatus.state === "error"
+        ? globalStatus
+        : noteSaveStates.get(activeId) || globalStatus;
+    saveStatus.textContent = status ? status.message : "Desat";
+    retrySaveBtn.classList.toggle(
+        "hidden",
+        !status || status.state !== "error" || !status.retryable
     );
+}
+
+function setEditingEnabled(enabled) {
+    const canEdit = enabled && notesReady && navigator.onLine;
+    noteTitle.disabled = !canEdit;
+    quill.enable(canEdit);
+    newNoteBtn.disabled = !canEdit || creatingNote;
+    colorBtn.disabled = !canEdit;
+    document.querySelectorAll(".color, .note .delete").forEach(button => {
+        button.disabled = !canEdit;
+    });
+    document.querySelectorAll(
+        "#toolbar button, #toolbar select, #insertTable, #insertResource, #insertDivider, " +
+        "#tableForm input, #tableForm button, #resourceForm input, #resourceForm button"
+    ).forEach(button => {
+        button.disabled = !canEdit;
+    });
+    if (!canEdit) {
+        hideSlashMenu();
+        ["tableDialog", "resourceDialog"].forEach(id => {
+            const dialog = document.getElementById(id);
+            if (dialog.open) dialog.close();
+        });
+    }
+    retrySaveBtn.disabled = !navigator.onLine;
+    renderSaveStatus();
 }
 
 function getActiveNote() {
@@ -497,50 +537,82 @@ async function hydrateLocalResourcePreviews() {
 CREAR NOTA
 ======================================================= */
 
-function createNote() {
-    const note = {
-        id: uid(),
-        title: "",
-        content: "",
-        color: "#5B8DEF",
-        createdAt: Date.now(),
-        updatedAt: Date.now()
-    };
-    notes.unshift(note);
-    activeId = note.id;
-    saveNotes();
-    render();
-
+async function createNote() {
+    if (!notesReady || !navigator.onLine || creatingNote) return;
+    creatingNote = true;
+    setEditingEnabled(true);
+    setSaveStatus("Creant nota...");
+    try {
+        const note = await window.NoteflowNotesStore.create(
+            window.NoteflowAuth.getUserId()
+        );
+        notes.unshift(note);
+        activeId = note.id;
+        noteSaveStates.delete("__global__");
+        render();
+    }
+    catch (error) {
+        console.error("No s’ha pogut crear la nota:", error);
+        setSaveStatus("Error en crear la nota", "error");
+        saveStatus.title = error instanceof Error ? error.message : "";
+    }
+    finally {
+        creatingNote = false;
+        setEditingEnabled(true);
+    }
 }
 
 /* =======================================================
 ELIMINAR
 ======================================================= */
 
-function deleteNote(id) {
-    if (!confirm("Eliminar aquesta nota?")) {
-        return;
-    }
+async function deleteNote(id) {
+    if (!navigator.onLine || !notesReady || deletingNoteIds.has(id)) return;
+    if (!confirm("Eliminar aquesta nota?")) return;
     const deletedNote = notes.find(note => note.id === id);
-    notes = notes.filter(
-        note => note.id !== id
-    );
-    if (activeId === id) {
-        activeId = notes.length
-            ? notes[0].id
-            : null;
-    }
+    if (!deletedNote) return;
 
-    saveNotes();
-    if (deletedNote) {
+    deletingNoteIds.add(id);
+    const timer = saveTimers.get(id);
+    if (timer) {
+        clearTimeout(timer);
+        saveTimers.delete(id);
+    }
+    setSaveStatus("Eliminant...", "saving", id);
+
+    const pendingUpdate = saveOperations.get(id);
+    if (pendingUpdate) {
+        await pendingUpdate;
+    }
+    try {
+        await window.NoteflowNotesStore.remove(
+            id,
+            window.NoteflowAuth.getUserId()
+        );
+        notes = notes.filter(note => note.id !== id);
+        noteSaveStates.delete(id);
+        noteRevisions.delete(id);
+        lastEditedAt.delete(id);
+        if (activeId === id) {
+            activeId = notes.length ? notes[0].id : null;
+        }
         const attachmentIds = getAttachmentIdsFromHtml(deletedNote.content);
         void removeUnusedAttachments(attachmentIds).catch(error => {
             saveStatus.textContent = "No s’han pogut netejar els fitxers antics";
             console.error(error);
         });
+        render();
+        if (notes.length === 0) await createNote();
     }
-    render();
-
+    catch (error) {
+        console.error("No s’ha pogut eliminar la nota:", error);
+        setSaveStatus("Error en eliminar la nota", "error", id, false);
+        saveStatus.title = error instanceof Error ? error.message : "";
+    }
+    finally {
+        deletingNoteIds.delete(id);
+        setEditingEnabled(true);
+    }
 }
 
 /* =======================================================
@@ -558,27 +630,94 @@ ACTUALITZAR
 ======================================================= */
 
 function updateActiveNote() {
+    if (!notesReady || !navigator.onLine) return;
     const note = getActiveNote();
     if (!note) return;
     note.title = noteTitle.value;
     note.content = getEditorContentForStorage();
-    note.updatedAt = Date.now();
-    autoSave();
-
+    scheduleNoteSave(note);
+    renderList();
 }
 
 /* =======================================================
 AUTODESAT
 ======================================================= */
 
-function autoSave() {
-    clearTimeout(saveTimeout);
-    saveStatus.textContent = "Escrivint...";
-    saveTimeout = setTimeout(() => {
-        saveNotes();
-        renderList();
-        saveStatus.textContent = "Desat";
-    }, 500);
+function scheduleNoteSave(note) {
+    if (!note || deletingNoteIds.has(note.id)) return;
+    const revision = (noteRevisions.get(note.id) || 0) + 1;
+    noteRevisions.set(note.id, revision);
+    lastEditedAt.set(note.id, Date.now());
+    noteSaveStates.delete("__global__");
+    setSaveStatus("Escrivint...", "writing", note.id);
+    const previousTimer = saveTimers.get(note.id);
+    if (previousTimer) clearTimeout(previousTimer);
+
+    const delay = Math.max(0, 5000 - (Date.now() - lastEditedAt.get(note.id)));
+    const timer = window.setTimeout(() => {
+        saveTimers.delete(note.id);
+        if (!saveOperations.has(note.id)) {
+            void persistNote(note.id);
+        }
+    }, delay);
+    saveTimers.set(note.id, timer);
+}
+
+async function persistNote(id) {
+    if (!navigator.onLine || deletingNoteIds.has(id) || saveOperations.has(id)) return;
+    const note = notes.find(item => item.id === id);
+    if (!note) return;
+    const revision = noteRevisions.get(id) || 0;
+    const snapshot = {
+        id: note.id,
+        title: note.title,
+        content: note.content,
+        color: note.color
+    };
+
+    setSaveStatus("Desant...", "saving", id);
+    const operation = (async () => {
+        try {
+            const savedNote = await window.NoteflowNotesStore.update(
+                snapshot,
+                window.NoteflowAuth.getUserId()
+            );
+            const currentNote = notes.find(item => item.id === id);
+            if (currentNote) currentNote.updatedAt = savedNote.updatedAt;
+            renderList();
+            if ((noteRevisions.get(id) || 0) !== revision) {
+                setSaveStatus("Escrivint...", "writing", id);
+                scheduleRemainingSave(id);
+            }
+            else {
+                setSaveStatus("Desat", "saved", id);
+            }
+        }
+        catch (error) {
+            console.error("No s’ha pogut desar la nota:", error);
+            setSaveStatus("Error en desar", "error", id);
+            if (activeId === id) {
+                saveStatus.title = error instanceof Error ? error.message : "";
+            }
+        }
+        finally {
+            saveOperations.delete(id);
+        }
+    })();
+    saveOperations.set(id, operation);
+    await operation;
+}
+
+function scheduleRemainingSave(id) {
+    if (deletingNoteIds.has(id) || !notes.some(note => note.id === id)) return;
+    const previousTimer = saveTimers.get(id);
+    if (previousTimer) clearTimeout(previousTimer);
+    const remaining = Math.max(0, 5000 - (Date.now() - lastEditedAt.get(id)));
+    const timer = window.setTimeout(() => {
+        saveTimers.delete(id);
+        if (!saveOperations.has(id)) void persistNote(id);
+    }, remaining);
+    saveTimers.set(id, timer);
 }
 
 /* =======================================================
@@ -586,10 +725,11 @@ COLORS
 ======================================================= */
 
 function setColor(color) {
+    if (!notesReady || !navigator.onLine) return;
     const note = getActiveNote();
     if (!note) return;
     note.color = color;
-    saveNotes();
+    scheduleNoteSave(note);
     renderList();
 }
 
@@ -680,7 +820,7 @@ function renderList() {
         .forEach(note => {
             const div = document.createElement("div");
             div.className = "note";
-            div.draggable = true;
+            div.draggable = notesReady && navigator.onLine;
             div.dataset.noteId = note.id;
             if (note.id === activeId) {
                 div.classList.add("active");
@@ -745,6 +885,7 @@ function renderList() {
                 e.stopPropagation();
                 deleteNote(note.id);
             };
+            div.querySelector(".delete").disabled = !notesReady || !navigator.onLine;
             notesList.appendChild(div);
         });
 }
@@ -756,6 +897,7 @@ function renderEditor() {
         noteTitle.value = "";
         quill.setContents([]);
         updateCounters();
+        renderSaveStatus();
         return;
     }
     noteTitle.value = note.title;
@@ -768,6 +910,7 @@ function renderEditor() {
     hydrateExternalResourcePreviews();
     void hydrateLocalResourcePreviews();
     updateCounters();
+    renderSaveStatus();
 
 }
 
@@ -794,7 +937,6 @@ function reorderNotes(sourceId, targetId, insertAfter) {
         : note
     );
 
-    saveNotes();
     renderList();
 }
 
@@ -1139,6 +1281,10 @@ document.getElementById("insertDivider").addEventListener(
 
 document.getElementById("tableForm").addEventListener("submit", event => {
     event.preventDefault();
+    if (!notesReady || !navigator.onLine) {
+        setSaveStatus("Cal connexió a Internet per editar les notes");
+        return;
+    }
     const rows = Number(document.getElementById("tableRows").value);
     const columns = Number(document.getElementById("tableColumns").value);
     if (!Number.isInteger(rows) || rows < 1 ||
@@ -1155,6 +1301,10 @@ document.getElementById("resourceForm").addEventListener(
     "submit",
     event => {
         event.preventDefault();
+        if (!notesReady || !navigator.onLine) {
+            setSaveStatus("Cal connexió a Internet per editar les notes");
+            return;
+        }
         const form = event.currentTarget;
         const submitButton = form.querySelector('[type="submit"]');
         submitButton.disabled = true;
@@ -1460,14 +1610,131 @@ document.addEventListener(
 INICIALITZACIÓ
 ======================================================= */
 
-loadTheme();
-loadSidebarState();
+async function loadCloudNotes() {
+    if (!navigator.onLine) {
+        notesReady = false;
+        setSaveStatus("Cal connexió a Internet per carregar les notes", "error");
+        setEditingEnabled(false);
+        return;
+    }
 
-if(notes.length === 0){
-    createNote();
-}else{
-    activeId = notes[0].id;
-    render();
+    const previousNotes = notes.slice();
+    const previousActiveId = activeId;
+    const wasReady = notesReady;
+    notesReady = false;
+    setSaveStatus("Carregant notes...", "loading");
+    setEditingEnabled(false);
+    try {
+        const cloudNotes = await window.NoteflowNotesStore.list(
+            window.NoteflowAuth.getUserId()
+        );
+        const dirtyIds = new Set(previousNotes
+            .filter(note => {
+                const status = noteSaveStates.get(note.id);
+                return saveTimers.has(note.id) || saveOperations.has(note.id) ||
+                    (status && (status.state === "writing" || status.state === "error"));
+            })
+            .map(note => note.id));
+        const previousById = new Map(previousNotes.map(note => [note.id, note]));
+        const cloudIds = new Set(cloudNotes.map(note => note.id));
+        notes = cloudNotes.map(note => dirtyIds.has(note.id)
+            ? previousById.get(note.id)
+            : note
+        );
+        previousNotes.forEach(note => {
+            if (dirtyIds.has(note.id) && !cloudIds.has(note.id)) {
+                notes.push(note);
+            }
+        });
+        for (const [id] of noteSaveStates) {
+            if (id !== "__global__" && !dirtyIds.has(id)) {
+                noteSaveStates.delete(id);
+            }
+        }
+        noteSaveStates.delete("__global__");
+        activeId = notes.some(note => note.id === previousActiveId)
+            ? previousActiveId
+            : notes.length ? notes[0].id : null;
+        notesReady = true;
+        render();
+        setEditingEnabled(true);
+        if (notes.length === 0) await createNote();
+    }
+    catch (error) {
+        console.error("No s’han pogut carregar les notes:", error);
+        notes = previousNotes;
+        activeId = previousActiveId;
+        notesReady = wasReady;
+        render();
+        setSaveStatus("Error en carregar les notes", "error");
+        saveStatus.title = error instanceof Error ? error.message : "";
+        setEditingEnabled(wasReady);
+    }
 }
 
-updateCounters();
+function retryCurrentOperation() {
+    if (!navigator.onLine) return;
+    const globalStatus = noteSaveStates.get("__global__");
+    if (globalStatus && globalStatus.state === "error") {
+        void loadCloudNotes();
+        return;
+    }
+    if (!notesReady || !activeId) {
+        void loadCloudNotes();
+        return;
+    }
+    const timer = saveTimers.get(activeId);
+    if (timer) {
+        clearTimeout(timer);
+        saveTimers.delete(activeId);
+    }
+    void persistNote(activeId);
+}
+
+function handleOnline() {
+    if (!notesReady) {
+        void loadCloudNotes();
+        return;
+    }
+    setEditingEnabled(true);
+    notes.forEach(note => {
+        const status = noteSaveStates.get(note.id);
+        if (status && status.state === "writing" &&
+            !saveTimers.has(note.id) && !saveOperations.has(note.id)) {
+            scheduleRemainingSave(note.id);
+        }
+    });
+}
+
+function initializeNoteflowApp() {
+    loadTheme();
+    loadSidebarState();
+    setEditingEnabled(false);
+    updateCounters();
+    void loadCloudNotes();
+}
+
+retrySaveBtn.addEventListener("click", retryCurrentOperation);
+window.addEventListener("offline", () => {
+    setEditingEnabled(false);
+});
+window.addEventListener("online", handleOnline);
+window.addEventListener("beforeunload", event => {
+    const hasPendingChanges = creatingNote || deletingNoteIds.size > 0 ||
+        notes.some(note => {
+            const status = noteSaveStates.get(note.id);
+            return saveTimers.has(note.id) || saveOperations.has(note.id) ||
+                (status && (status.state === "writing" || status.state === "error"));
+        });
+    if (hasPendingChanges) {
+        event.preventDefault();
+        event.returnValue = "";
+    }
+});
+
+if (window.NoteflowAuth) {
+    window.NoteflowAuth.onReady(initializeNoteflowApp);
+}
+else {
+    setSaveStatus("Cal iniciar sessió amb AuthIdenta per carregar les notes", "error");
+}
