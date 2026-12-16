@@ -1,8 +1,6 @@
 # Noteflow55
 
-Noteflow55 is a modern note-taking web application built with HTML, CSS, and JavaScript. It provides a clean, fast, and fully local experience without requiring an account or a server.
-
-All notes are automatically stored in the browser using `localStorage`, allowing them to remain available between sessions.
+Noteflow55 is a note-taking web application built with HTML, CSS, and JavaScript. Notes are stored individually in Supabase and are available after signing in with AuthIdenta.
 
 ## Features
 
@@ -33,8 +31,9 @@ All notes are automatically stored in the browser using `localStorage`, allowing
 * Character counter.
 * Estimated reading time.
 * Light and dark themes.
-* Offline note editing and local attachment storage.
-* Local storage support.
+* Cloud note storage with per-user Row Level Security.
+* Five-second autosave and online-only note editing.
+* Local PDF and video attachment storage.
 
 ## Technologies
 
@@ -55,38 +54,43 @@ noteflow/
 ├── index.html
 ├── style.css
 ├── script.js
-├── README.md
+├── notes-store.js
+└── supabase/
+    └── notes.sql
 ```
 
 ## Authentication
 
 Noteflow55 is prepared for OAuth 2.1 Authorization Code Flow with PKCE and
-AuthIdenta. The public client ID is already configured in `auth-config.js`.
+AuthIdenta. The public client ID and Supabase publishable key are configured in
+`auth-config.js`. The OAuth token is validated against the same Supabase project's
+`/auth/v1/user` endpoint and is sent as the bearer token for database requests.
 
-Before the real flow can run, set `projectUrl` or `discoveryUrl` in
-`auth-config.js` to the real AuthIdenta/Supabase project. The actual issuer,
-authorization, token, UserInfo, JWKS, logout, and revocation endpoints must come
-from AuthIdenta's configuration or OIDC discovery document. They are not
-invented by the application.
+`projectUrl` and `discoveryUrl` in `auth-config.js` must point to the Supabase
+project used by AuthIdenta. OAuth discovery supplies the authorization and token
+endpoints; the requested `offline_access` scope is used for session refresh.
 
 The configured production callback is
 `https://noteflow55.netlify.app/auth/callback`. Register it exactly in
 AuthIdenta and configure the public client with `token_endpoint_auth_method`
 set to `none`.
 
-The application stores the session in `sessionStorage`, not in JavaScript
-cookies or `localStorage`. This preserves the session through reloads in the
-current tab, but not across tab/window restarts. Static SPA hosting is not a
-safe place for privileged Supabase keys or client secrets.
+The application stores the OAuth session in `sessionStorage`, not in
+`localStorage`. This preserves the session through reloads in the current tab,
+but not across tab/window restarts. Only the Supabase publishable key belongs in
+frontend configuration; never put the `service_role` key or an OAuth client
+secret in this static application.
 
 ## Storage
 
-Notes are stored locally in your browser using `localStorage`. Previously inserted
-local PDF and video attachments remain stored in IndexedDB. New links are classified
-as web pages, PDFs, or supported videos based on their URL.
+Notes are stored as separate rows in `public.notes`; run `supabase/notes.sql` in
+the Supabase SQL Editor before deploying. Row Level Security limits each account
+to its own rows. Existing notes in `localStorage` are not imported or loaded.
+Previously inserted local PDF and video attachments remain stored in IndexedDB.
+New links are classified as web pages, PDFs, or supported videos based on their URL.
 
-Note and attachment data is not uploaded to an app server. URL previews load from
-the external providers linked in a note and require an internet connection.
+Note text is sent directly to Supabase. URL previews load from the external
+providers linked in a note and require an internet connection.
 
 ## Browser Compatibility
 
@@ -106,7 +110,6 @@ Planned features for future releases include:
 * Folders.
 * Tags.
 * Version history.
-* Cross-device synchronization.
 * End-to-end encryption.
 * Project import and export.
 * Advanced keyboard shortcuts.
@@ -114,7 +117,6 @@ Planned features for future releases include:
 * Calendar integration.
 * Drag-and-drop note organization.
 * Note resizing.
-* Cloud backup support.
 
 ## License
 

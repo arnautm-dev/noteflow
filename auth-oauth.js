@@ -55,7 +55,7 @@
                 headers: { "Accept": "application/json" }
             });
             if (!response.ok) {
-                throw new Error("No s'ha pogut obtenir la configuracio d'AuthIdenta.");
+                throw new Error("No s'ha pogut obtenir la configuració d'AuthIdenta.");
             }
             const discovery = await response.json();
             endpoints = {
@@ -77,7 +77,7 @@
         }
 
         if (!endpoints.authorizationEndpoint || !endpoints.tokenEndpoint) {
-            throw new Error("La configuracio d'AuthIdenta encara no esta disponible.");
+            throw new Error("La configuració d'AuthIdenta encara no està disponible.");
         }
         return endpoints;
     }
@@ -108,7 +108,7 @@
         const endpoints = await resolveEndpoints();
         const verifier = sessionStorage.getItem(PKCE_KEY);
         if (!verifier) {
-            throw new Error("La verificacio PKCE no esta disponible.");
+            throw new Error("La verificació PKCE no està disponible.");
         }
 
         const response = await fetch(endpoints.tokenEndpoint, {
@@ -128,7 +128,7 @@
 
         const result = await response.json().catch(() => null);
         if (!response.ok || !result || typeof result.access_token !== "string") {
-            throw new Error("No s'ha pogut obtenir la sessio d'AuthIdenta.");
+            throw new Error("No s'ha pogut obtenir la sessió d'AuthIdenta.");
         }
         return { result: result, endpoints: endpoints };
     }
@@ -149,7 +149,7 @@
         });
         const result = await response.json().catch(() => null);
         if (!response.ok || !result || typeof result.access_token !== "string") {
-            throw new Error("No s'ha pogut renovar la sessio.");
+            throw new Error("No s'ha pogut renovar la sessió.");
         }
         return result;
     }
@@ -167,7 +167,29 @@
         });
         const user = await response.json().catch(() => null);
         if (!response.ok || !user || typeof user.sub !== "string") {
-            throw new Error("No s'ha pogut obtenir la informacio del compte.");
+            throw new Error("No s'ha pogut obtenir la informació del compte.");
+        }
+        return user;
+    }
+
+    async function getSupabaseUser(accessToken) {
+        if (!config.projectUrl || !config.supabasePublicKey) {
+            throw new Error("Falta configurar la connexió pública de Supabase.");
+        }
+        const userUrl = new URL("/auth/v1/user", config.projectUrl);
+        const response = await fetch(userUrl, {
+            method: "GET",
+            headers: {
+                apikey: config.supabasePublicKey,
+                Authorization: "Bearer " + accessToken,
+                Accept: "application/json"
+            }
+        });
+        const user = await response.json().catch(() => null);
+        if (!response.ok || !user ||
+            typeof user.id !== "string" ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(user.id)) {
+            throw new Error("La sessió d’AuthIdenta no és vàlida per a Supabase.");
         }
         return user;
     }
@@ -192,11 +214,11 @@
                     })
                 });
                 if (!response.ok) {
-                    console.warn("AuthIdenta no ha pogut revocar la sessio; la sessio local s'ha tancat.");
+                    console.warn("AuthIdenta no ha pogut revocar la sessió; la sessió local s'ha tancat.");
                 }
             }
             catch {
-                console.warn("No s'ha pogut contactar amb AuthIdenta per revocar la sessio; la sessio local s'ha tancat.");
+                console.warn("No s'ha pogut contactar amb AuthIdenta per revocar la sessió; la sessio local s'ha tancat.");
             }
         }
         if (endpoints && endpoints.endSessionEndpoint) {
@@ -226,6 +248,7 @@
         exchangeCode,
         refreshSession,
         getUserInfo,
+        getSupabaseUser,
         logout,
         resolveEndpoints,
         validateState,

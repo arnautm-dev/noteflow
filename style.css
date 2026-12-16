@@ -804,6 +804,22 @@ STATUS BAR
     font-size:13px;
 }
 
+.retry-save{
+    margin-left:8px;
+    padding:4px 8px;
+    border:1px solid var(--border);
+    border-radius:6px;
+    background:var(--surface);
+    color:var(--text);
+    font:inherit;
+    cursor:pointer;
+}
+
+.retry-save:disabled{
+    cursor:not-allowed;
+    opacity:.55;
+}
+
 body.sidebar-hidden .statusbar{
     padding-left:52px;
 }
