@@ -321,6 +321,26 @@ EDITOR
 .left{
     flex:1;
     min-width:0;
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+
+.mobile-menu-button{
+    display:none;
+    width:44px;
+    height:44px;
+    flex:0 0 44px;
+    align-items:center;
+    justify-content:center;
+    border-radius:12px;
+    background:var(--surface-2);
+    color:var(--text);
+    font-size:20px;
+}
+
+.sidebar-backdrop{
+    display:none;
 }
 
 .sidebar-toggle{
@@ -436,6 +456,50 @@ QUILL
     display:inline-flex;
     align-items:center;
     margin-right:4px;
+}
+
+.contextual-toolbar{
+    position:fixed;
+    z-index:1200;
+    display:flex;
+    align-items:center;
+    gap:4px;
+    max-width:calc(100vw - 16px);
+    height:48px;
+    padding:5px;
+    overflow-x:auto;
+    border:1px solid var(--border);
+    border-radius:13px;
+    background:var(--surface);
+    box-shadow:0 10px 30px rgba(0,0,0,.18);
+    touch-action:none;
+}
+
+.contextual-toolbar button,
+.contextual-color{
+    width:42px;
+    height:42px;
+    flex:0 0 42px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:9px;
+    background:transparent;
+    color:var(--text);
+    position:relative;
+}
+
+.contextual-toolbar button:active,
+.contextual-color:active{
+    background:var(--surface-2);
+}
+
+.contextual-color input{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    opacity:0;
 }
 
 .toolbar-action{
@@ -1222,6 +1286,9 @@ RESPONSIVE
 }
 
 @media(max-width:850px){
+    #toolbar{
+        display:none !important;
+    }
     .sidebar{
         width:90px;
         min-width:90px;
@@ -1252,52 +1319,136 @@ RESPONSIVE
 
 @media(max-width:650px){
     .topbar{
-        flex-direction:column;
-        align-items:flex-start;
-        height:auto;
-        padding:16px;
-        gap:12px;
+        flex-direction:row;
+        align-items:center;
+        height:60px;
+        padding:8px 10px;
+        gap:8px;
     }
     #noteTitle{
         width:100%;
-        font-size:22px;
+        font-size:19px;
     }
     .right{
-        width:100%;
-        justify-content:space-between;
+        width:auto;
+        gap:6px;
+        flex:0 0 auto;
+    }
+    .right button{
+        width:44px;
+        height:44px;
+    }
+    .right #colorBtn,
+    .right #exportBtn{
+        display:none;
+    }
+    .mobile-menu-button{
+        display:flex;
     }
     #toolbar{
-        overflow-x:auto;
-        white-space:nowrap;
-        flex-wrap:nowrap;
+        display:none !important;
     }
     .statusbar{
-        flex-direction:column;
+        flex-direction:row;
         justify-content:center;
-        gap:5px;
-        height:60px;
+        gap:8px;
+        height:44px;
+        padding:0 8px;
         text-align:center;
+        font-size:11px;
+    }
+    .statusbar > p{
+        display:none;
+    }
+    .ql-editor{
+        padding:24px 18px;
+    }
+    .app,
+    .auth-screen{
+        height:calc(100dvh - 40px);
+    }
+    .app{
+        height:calc(100dvh - 40px);
+    }
+    .feature-dialog{
+        width:calc(100vw - 24px);
+        max-width:calc(100vw - 24px);
+    }
+    .dropdown,
+    .color-picker{
+        top:64px;
+        right:8px;
+        max-width:calc(100vw - 16px);
+    }
+    .contextual-toolbar{
+        bottom:auto;
+    }
+}
+
+@media(max-width:850px){
+    .sidebar{
+        position:fixed;
+        left:0;
+        top:0;
+        z-index:1100;
+        height:100dvh;
+        width:min(320px, 86vw);
+        min-width:min(320px, 86vw);
+        max-width:86vw;
+        transform:translateX(-100%);
+        box-shadow:var(--shadow);
+        border-right:1px solid var(--border);
+    }
+    body:not(.sidebar-hidden) .sidebar{
+        transform:translateX(0);
+    }
+    body.sidebar-hidden .sidebar{
+        width:min(320px, 86vw);
+        min-width:min(320px, 86vw);
+        border-right-color:var(--border);
+        transform:translateX(-100%);
+        opacity:1;
+        pointer-events:none;
+    }
+    body:not(.sidebar-hidden) .sidebar-backdrop{
+        display:block;
+        position:fixed;
+        z-index:1090;
+        inset:0;
+        width:100%;
+        height:100dvh;
+        background:rgba(0,0,0,.32);
+    }
+    .sidebar-toggle{
+        display:none;
+    }
+    .mobile-menu-button{
+        display:flex;
+    }
+    .editor{
+        width:100%;
+    }
+    .logo h1{
+        display:block;
+    }
+    .search,
+    .sidebar-actions{
+        display:flex;
+    }
+    .note-info{
+        display:block;
+    }
+    .delete{
+        display:block;
+        opacity:1;
+    }
+    .note{
+        justify-content:flex-start;
+        padding:14px;
     }
 }
 
 @media(max-width:500px){
-    .sidebar{
-        position:absolute;
-        left:0;
-        top:0;
-        z-index:500;
-        height:100vh;
-        width:300px;
-        max-width:85vw;
-        box-shadow:var(--shadow);
-    }
-    body.sidebar-hidden .sidebar{
-        width:0;
-        min-width:0;
-        opacity:1;
-        transform:none;
-        pointer-events:auto;
-    }
     .editor{
         width:100%;
     }

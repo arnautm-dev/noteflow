@@ -48,7 +48,7 @@
     <!-- ===================== -->
     <!-- SIDEBAR -->
     <!-- ===================== -->
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
         <button type="button" id="sidebarToggle" class="sidebar-toggle" aria-label="Amagar panell lateral" title="Amagar panell lateral">
             <i class="fa-solid fa-angles-left" aria-hidden="true"></i>
         </button>
@@ -71,12 +71,16 @@
         >
         </div>
     </aside>
+    <button type="button" class="sidebar-backdrop" id="sidebarBackdrop" aria-label="Tancar panell lateral" tabindex="-1"></button>
     <!-- ===================== -->
     <!-- EDITOR -->
     <!-- ===================== -->
     <main class="editor">
         <header class="topbar">
             <div class="left">
+                <button type="button" class="mobile-menu-button" id="mobileMenuButton" aria-label="Obrir menú de notes" aria-controls="sidebar" aria-expanded="false">
+                    <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                </button>
                 <input
                     type="text"
                     id="noteTitle"
@@ -164,6 +168,23 @@
                     <i class="fa-solid fa-minus"></i>
                 </button>
             </span>
+        </div>
+        <div id="contextualToolbar" class="contextual-toolbar hidden" role="toolbar" aria-label="Eines de format">
+            <button type="button" data-format="bold" aria-label="Negreta" title="Negreta"><i class="fa-solid fa-bold"></i></button>
+            <button type="button" data-format="italic" aria-label="Cursiva" title="Cursiva"><i class="fa-solid fa-italic"></i></button>
+            <button type="button" data-format="underline" aria-label="Subratllat" title="Subratllat"><i class="fa-solid fa-underline"></i></button>
+            <button type="button" data-format="strike" aria-label="Ratllat" title="Ratllat"><i class="fa-solid fa-strikethrough"></i></button>
+            <label class="contextual-color" aria-label="Color del text" title="Color del text">
+                <i class="fa-solid fa-a" aria-hidden="true"></i>
+                <input type="color" id="contextTextColor" value="#222222">
+            </label>
+            <label class="contextual-color" aria-label="Color de ressaltat" title="Color de ressaltat">
+                <i class="fa-solid fa-highlighter" aria-hidden="true"></i>
+                <input type="color" id="contextHighlightColor" value="#fff3a3">
+            </label>
+            <button type="button" data-format="blockquote" aria-label="Cita" title="Cita"><i class="fa-solid fa-quote-left"></i></button>
+            <button type="button" data-format="link" aria-label="Enllaç" title="Enllaç"><i class="fa-solid fa-link"></i></button>
+            <button type="button" data-format="clean" aria-label="Netejar format" title="Netejar format"><i class="fa-solid fa-eraser"></i></button>
         </div>
         <!-- Editor -->
         <div id="editor"></div>

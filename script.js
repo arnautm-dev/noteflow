@@ -29,6 +29,11 @@ const colorPicker = document.getElementById("colorPicker");
 
 const themeBtn = document.getElementById("themeBtn");
 const sidebarToggle = document.getElementById("sidebarToggle");
+const mobileMenuButton = document.getElementById("mobileMenuButton");
+const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+const contextualToolbar = document.getElementById("contextualToolbar");
+const contextTextColor = document.getElementById("contextTextColor");
+const contextHighlightColor = document.getElementById("contextHighlightColor");
 
 const saveStatus = document.getElementById("saveStatus");
 const retrySaveBtn = document.getElementById("retrySave");
@@ -186,6 +191,7 @@ const noteRevisions = new Map();
 const lastEditedAt = new Map();
 const noteSaveStates = new Map();
 const deletingNoteIds = new Set();
+let contextualToolbarInteracting = false;
 
 /* =======================================================
 FUNCIONS
@@ -622,7 +628,10 @@ SELECCIONAR
 function selectNote(id) {
     activeId = id;
     render();
-
+    if (window.matchMedia("(max-width: 850px)").matches) {
+        document.body.classList.add("sidebar-hidden");
+        updateSidebarToggle();
+    }
 }
 
 /* =======================================================
@@ -763,6 +772,14 @@ PANELL LATERAL
 function updateSidebarToggle() {
     const hidden =
         document.body.classList.contains("sidebar-hidden");
+    mobileMenuButton.setAttribute(
+        "aria-expanded",
+        hidden ? "false" : "true"
+    );
+    mobileMenuButton.setAttribute(
+        "aria-label",
+        hidden ? "Obrir menú de notes" : "Tancar menú de notes"
+    );
     const icon = sidebarToggle.querySelector("i");
     icon.classList.toggle("fa-angles-left", !hidden);
     icon.classList.toggle("fa-angles-right", hidden);
@@ -788,8 +805,80 @@ function toggleSidebar() {
     updateSidebarToggle();
 }
 
+function hideContextualToolbar() {
+    contextualToolbar.classList.add("hidden");
+}
+
+function showContextualToolbar(range) {
+    if (!range || range.length <= 0) {
+        hideContextualToolbar();
+        return;
+    }
+
+    const nativeSelection = window.getSelection();
+    if (!nativeSelection || nativeSelection.rangeCount === 0) {
+        hideContextualToolbar();
+        return;
+    }
+
+    const rect = nativeSelection.getRangeAt(0).getBoundingClientRect();
+    if (!rect || (!rect.width && !rect.height)) {
+        hideContextualToolbar();
+        return;
+    }
+
+    contextualToolbar.classList.remove("hidden");
+    const viewport = window.visualViewport;
+    const viewportTop = viewport ? viewport.offsetTop : 0;
+    const viewportLeft = viewport ? viewport.offsetLeft : 0;
+    const viewportWidth = viewport ? viewport.width : window.innerWidth;
+    const viewportHeight = viewport ? viewport.height : window.innerHeight;
+    const toolbarWidth = contextualToolbar.offsetWidth;
+    const toolbarHeight = contextualToolbar.offsetHeight;
+    const margin = 8;
+
+    let left = rect.left + (rect.width - toolbarWidth) / 2;
+    left = Math.max(
+        viewportLeft + margin,
+        Math.min(left, viewportLeft + viewportWidth - toolbarWidth - margin)
+    );
+
+    let top = rect.top - toolbarHeight - margin;
+    if (top < viewportTop + margin) {
+        top = rect.bottom + margin;
+    }
+    top = Math.min(
+        top,
+        viewportTop + viewportHeight - toolbarHeight - margin
+    );
+
+    contextualToolbar.style.left = `${left}px`;
+    contextualToolbar.style.top = `${top}px`;
+}
+
+function applyContextualFormat(format, value) {
+    if (!lastSelection || lastSelection.length <= 0) return;
+    quill.focus();
+    quill.setSelection(lastSelection.index, lastSelection.length, "silent");
+    if (format === "clean") {
+        quill.removeFormat(lastSelection.index, lastSelection.length);
+    } else if (format === "link") {
+        const url = window.prompt("Enllaç:");
+        if (url) quill.formatText(lastSelection.index, lastSelection.length, "link", url, "user");
+    } else if (value !== undefined) {
+        quill.formatText(lastSelection.index, lastSelection.length, format, value, "user");
+    } else {
+        const current = quill.getFormat(lastSelection);
+        quill.formatText(lastSelection.index, lastSelection.length, format, !current[format], "user");
+    }
+    quill.setSelection(lastSelection.index, lastSelection.length, "silent");
+}
+
 function loadSidebarState() {
-    if (localStorage.getItem(SIDEBAR_KEY) === "hidden") {
+    const mobileLayout = window.matchMedia("(max-width: 850px)").matches;
+    if (mobileLayout) {
+        document.body.classList.add("sidebar-hidden");
+    } else if (localStorage.getItem(SIDEBAR_KEY) === "hidden") {
         document.body.classList.add("sidebar-hidden");
     }
     updateSidebarToggle();
@@ -1255,9 +1344,17 @@ quill.on(
 );
 
 quill.on("selection-change", range => {
-    if (!range) return;
+    if (!range) {
+        if (!contextualToolbarInteracting) hideContextualToolbar();
+        return;
+    }
     lastSelection = range;
     if (slashStart !== null) updateSlashMenu();
+    if (range.length > 0 && window.matchMedia("(max-width: 850px)").matches) {
+        showContextualToolbar(range);
+    } else {
+        hideContextualToolbar();
+    }
 });
 
 quill.root.addEventListener("keydown", handleEditorKeydown);
@@ -1386,12 +1483,82 @@ themeBtn.onclick =
 sidebarToggle.onclick =
     toggleSidebar;
 
+mobileMenuButton.onclick = toggleSidebar;
+sidebarBackdrop.onclick = () => {
+    if (!document.body.classList.contains("sidebar-hidden")) toggleSidebar();
+};
+
+contextualToolbar.addEventListener("pointerup", () => {
+    window.setTimeout(() => {
+        contextualToolbarInteracting = false;
+    }, 180);
+});
+
+contextualToolbar.querySelectorAll("[data-format]").forEach(button => {
+    button.addEventListener("pointerdown", event => {
+        contextualToolbarInteracting = true;
+        event.preventDefault();
+    });
+    button.addEventListener("mousedown", event => event.preventDefault());
+    button.addEventListener("click", event => {
+        event.preventDefault();
+        applyContextualFormat(button.dataset.format);
+    });
+});
+
+contextTextColor.addEventListener("pointerdown", () => {
+    contextualToolbarInteracting = true;
+});
+contextTextColor.addEventListener("input", () => {
+    applyContextualFormat("color", contextTextColor.value);
+});
+contextTextColor.addEventListener("change", () => {
+    window.setTimeout(() => {
+        contextualToolbarInteracting = false;
+    }, 180);
+});
+
+contextHighlightColor.addEventListener("pointerdown", () => {
+    contextualToolbarInteracting = true;
+});
+contextHighlightColor.addEventListener("input", () => {
+    applyContextualFormat("background", contextHighlightColor.value);
+});
+contextHighlightColor.addEventListener("change", () => {
+    window.setTimeout(() => {
+        contextualToolbarInteracting = false;
+    }, 180);
+});
+
+window.addEventListener("resize", () => {
+    if (!contextualToolbar.classList.contains("hidden")) {
+        showContextualToolbar(lastSelection);
+    }
+});
+window.addEventListener("scroll", () => {
+    if (!contextualToolbar.classList.contains("hidden")) {
+        showContextualToolbar(lastSelection);
+    }
+}, true);
+if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", () => {
+        if (!contextualToolbar.classList.contains("hidden")) {
+            showContextualToolbar(lastSelection);
+        }
+    });
+}
+
 /* =======================================================
 NOVA NOTA
 ======================================================= */
 
-newNoteBtn.onclick =
-    createNote;
+newNoteBtn.onclick = () => {
+    createNote();
+    if (window.matchMedia("(max-width: 850px)").matches) {
+        document.body.classList.add("sidebar-hidden");
+        updateSidebarToggle();
+    }
+};
 
 /* =======================================================
 EXPORTACIÓ
