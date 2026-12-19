@@ -1349,15 +1349,6 @@ RESPONSIVE
         display:none !important;
     }
     .statusbar{
-        flex-direction:row;
-        justify-content:center;
-        gap:8px;
-        height:44px;
-        padding:0 8px;
-        text-align:center;
-        font-size:11px;
-    }
-    .statusbar > p{
         display:none;
     }
     .ql-editor{
