@@ -1286,13 +1286,11 @@ RESPONSIVE
 }
 
 @media(max-width:850px){
-    #toolbar{
-        display:none !important;
-    }
     .sidebar{
         width:90px;
         min-width:90px;
     }
+
     .logo h1{
         display:none;
     }
@@ -1315,6 +1313,11 @@ RESPONSIVE
     .note-color{
         width:8px;
     }
+}
+
+body.phone-layout #toolbar,
+body.phone-layout .statusbar{
+    display:none !important;
 }
 
 @media(max-width:650px){

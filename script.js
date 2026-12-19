@@ -192,6 +192,17 @@ const lastEditedAt = new Map();
 const noteSaveStates = new Map();
 const deletingNoteIds = new Set();
 let contextualToolbarInteracting = false;
+const phoneLayoutQuery = window.matchMedia("(max-width: 650px)");
+const tabletLayoutQuery = window.matchMedia("(max-width: 850px)");
+
+function updateMobileLayout() {
+    document.body.classList.toggle("phone-layout", phoneLayoutQuery.matches);
+}
+
+phoneLayoutQuery.addEventListener
+    ? phoneLayoutQuery.addEventListener("change", updateMobileLayout)
+    : phoneLayoutQuery.addListener(updateMobileLayout);
+updateMobileLayout();
 
 /* =======================================================
 FUNCIONS
@@ -628,7 +639,7 @@ SELECCIONAR
 function selectNote(id) {
     activeId = id;
     render();
-    if (window.matchMedia("(max-width: 850px)").matches) {
+    if (tabletLayoutQuery.matches) {
         document.body.classList.add("sidebar-hidden");
         updateSidebarToggle();
     }
@@ -875,8 +886,7 @@ function applyContextualFormat(format, value) {
 }
 
 function loadSidebarState() {
-    const mobileLayout = window.matchMedia("(max-width: 850px)").matches;
-    if (mobileLayout) {
+    if (tabletLayoutQuery.matches) {
         document.body.classList.add("sidebar-hidden");
     } else if (localStorage.getItem(SIDEBAR_KEY) === "hidden") {
         document.body.classList.add("sidebar-hidden");
@@ -1350,7 +1360,7 @@ quill.on("selection-change", range => {
     }
     lastSelection = range;
     if (slashStart !== null) updateSlashMenu();
-    if (range.length > 0 && window.matchMedia("(max-width: 850px)").matches) {
+    if (range.length > 0 && phoneLayoutQuery.matches) {
         showContextualToolbar(range);
     } else {
         hideContextualToolbar();
@@ -1554,7 +1564,7 @@ NOVA NOTA
 
 newNoteBtn.onclick = () => {
     createNote();
-    if (window.matchMedia("(max-width: 850px)").matches) {
+    if (tabletLayoutQuery.matches) {
         document.body.classList.add("sidebar-hidden");
         updateSidebarToggle();
     }
@@ -1874,6 +1884,7 @@ function handleOnline() {
 }
 
 function initializeNoteflowApp() {
+    updateMobileLayout();
     loadTheme();
     loadSidebarState();
     setEditingEnabled(false);
